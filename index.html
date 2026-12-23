@@ -533,14 +533,70 @@
             </div>
         </div>
 
+        <!-- MODAL: EDITAR RESUMO DO DIA -->
+        <div id="modal-edit-day-summary" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeEditTravelDayModal()">
+            <div class="bg-white border border-gray-200/60 rounded-3xl max-w-sm w-full p-6 space-y-4 relative shadow-xl" onclick="event.stopPropagation()">
+                <button onclick="closeEditTravelDayModal()" class="absolute top-4 right-4 text-app-subtext hover:text-app-text w-8 h-8 rounded-full bg-palette-linen flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h3 class="text-lg font-black text-app-text" id="edit-day-modal-title">Editar Resumo do Dia</h3>
+                <input type="hidden" id="modal-edit-day-index">
+
+                <div class="ui-field-group">
+                    <span class="ui-field-label">Resumo do Dia</span>
+                    <input type="text" id="modal-edit-day-summary" placeholder="Ex: Passeio no centro histórico..." onkeydown="if(event.key==='Enter') saveEditTravelDayModal()" class="ui-input">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="closeEditTravelDayModal()" class="w-full bg-palette-linen text-app-text font-black py-3 rounded-2xl text-xs cursor-pointer hover:bg-gray-200 transition">
+                        Cancelar
+                    </button>
+                    <button onclick="saveEditTravelDayModal()" class="w-full bg-palette-sunrise text-white font-black py-3 rounded-2xl text-xs cursor-pointer shadow-sm hover:opacity-90 transition">
+                        Salvar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: CONFIRMAR EXCLUSÃO (REUTILIZÁVEL) -->
+        <div id="modal-confirm-delete" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeConfirmDeleteModal()">
+            <div class="bg-white border border-gray-200/60 rounded-3xl max-w-sm w-full p-6 space-y-4 relative shadow-xl" onclick="event.stopPropagation()">
+                <button onclick="closeConfirmDeleteModal()" class="absolute top-4 right-4 text-app-subtext hover:text-app-text w-8 h-8 rounded-full bg-palette-linen flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="flex flex-col items-center text-center space-y-2 pt-1">
+                    <div class="w-12 h-12 rounded-2xl bg-palette-watermelon/15 text-palette-watermelon flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-trash"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-app-text" id="confirm-delete-title">Confirmar Exclusão</h3>
+                    <p class="text-xs text-app-subtext leading-relaxed" id="confirm-delete-message">Tem certeza que deseja excluir este item?</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="closeConfirmDeleteModal()" class="w-full bg-palette-linen text-app-text font-black py-3 rounded-2xl text-xs cursor-pointer hover:bg-gray-200 transition">
+                        Cancelar
+                    </button>
+                    <button id="confirm-delete-btn" onclick="executeConfirmDelete()" class="w-full bg-palette-watermelon text-white font-black py-3 rounded-2xl text-xs cursor-pointer shadow-sm hover:opacity-90 transition">
+                        Excluir
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- MODAL: AMPLIAR FOTO (LIGHTBOX) -->
         <div id="modal-zoom-photo" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4" onclick="closeZoomPhotoModal()">
-            <div class="relative max-w-md w-full" onclick="event.stopPropagation()">
-                <button onclick="closeZoomPhotoModal()" class="absolute -top-10 right-0 text-white w-8 h-8 rounded-full bg-white/20 flex items-center justify-center cursor-pointer hover:bg-white/40">
+            <button id="zoom-prev-btn" onclick="event.stopPropagation(); navigateZoomPhoto(-1)" aria-label="Foto anterior" class="hidden fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 text-white w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center cursor-pointer transition z-10">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <div class="relative max-w-md w-full flex items-center justify-center" onclick="event.stopPropagation()">
+                <button onclick="closeZoomPhotoModal()" aria-label="Fechar" class="absolute -top-10 right-0 text-white w-8 h-8 rounded-full bg-white/20 flex items-center justify-center cursor-pointer hover:bg-white/40">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
                 <img id="modal-zoom-image-src" src="" class="w-full max-h-[80vh] object-contain rounded-2xl shadow-2xl">
             </div>
+            <button id="zoom-next-btn" onclick="event.stopPropagation(); navigateZoomPhoto(1)" aria-label="Próxima foto" class="hidden fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 text-white w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center cursor-pointer transition z-10">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
         </div>
 
     </main>
@@ -646,11 +702,58 @@
             });
         }
 
-        async function deleteTravel(id) {
-            if(confirm("Deseja realmente excluir esta viagem e todo o seu roteiro?")) {
-                await db.travels.delete(id);
-                loadTravels();
+        let pendingConfirmDeleteAction = null;
+
+        function openConfirmDeleteModal({ title, message, onConfirm }) {
+            document.getElementById('confirm-delete-title').innerText = title || 'Confirmar Exclusão';
+            document.getElementById('confirm-delete-message').innerText = message || 'Tem certeza que deseja excluir este item?';
+            pendingConfirmDeleteAction = onConfirm;
+            document.getElementById('modal-confirm-delete').classList.remove('hidden');
+        }
+
+        function closeConfirmDeleteModal() {
+            pendingConfirmDeleteAction = null;
+            document.getElementById('modal-confirm-delete').classList.add('hidden');
+        }
+
+        async function executeConfirmDelete() {
+            const action = pendingConfirmDeleteAction;
+            closeConfirmDeleteModal();
+            if (typeof action === 'function') {
+                await action();
             }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const zoomModalOpen = !document.getElementById('modal-zoom-photo').classList.contains('hidden');
+            if (zoomModalOpen) {
+                if (e.key === 'Escape') {
+                    closeZoomPhotoModal();
+                } else if (e.key === 'ArrowLeft') {
+                    navigateZoomPhoto(-1);
+                } else if (e.key === 'ArrowRight') {
+                    navigateZoomPhoto(1);
+                }
+                return;
+            }
+            if (e.key === 'Escape') {
+                if (!document.getElementById('modal-confirm-delete').classList.contains('hidden')) {
+                    closeConfirmDeleteModal();
+                } else if (!document.getElementById('modal-edit-day-summary').classList.contains('hidden')) {
+                    closeEditTravelDayModal();
+                }
+            }
+        });
+
+        function deleteTravel(id) {
+            openConfirmDeleteModal({
+                title: 'Excluir Viagem',
+                message: 'Deseja realmente excluir esta viagem e todo o seu roteiro?',
+                onConfirm: async () => {
+                    await db.travels.delete(id);
+                    loadTravels();
+                }
+            });
         }
 
         function setTravelTab(tab) {
@@ -839,13 +942,17 @@
             renderTravelBudget();
         }
 
-        async function deleteTravelBudgetItem(itemId) {
-            if(confirm("Excluir esta despesa do orçamento?")) {
-                const t = await db.travels.get(currentTravelId);
-                const items = (t.budgetItems || []).filter(i => i.id !== itemId);
-                await db.travels.update(currentTravelId, { budgetItems: items });
-                renderTravelBudget();
-            }
+        function deleteTravelBudgetItem(itemId) {
+            openConfirmDeleteModal({
+                title: 'Excluir Despesa',
+                message: 'Deseja realmente excluir esta despesa do orçamento?',
+                onConfirm: async () => {
+                    const t = await db.travels.get(currentTravelId);
+                    const items = (t.budgetItems || []).filter(i => i.id !== itemId);
+                    await db.travels.update(currentTravelId, { budgetItems: items });
+                    renderTravelBudget();
+                }
+            });
         }
 
         async function renderTravelBudget() {
@@ -1047,31 +1154,96 @@
 
         async function editTravelDay(dayIdx) {
             const t = await db.travels.get(currentTravelId);
-            const currentSummary = t.days[dayIdx].summary;
-            const newSummary = prompt("Editar resumo do dia:", currentSummary);
-            if(newSummary === null || !newSummary.trim()) return;
+            const day = t.days[dayIdx];
+            if(!day) return;
 
-            t.days[dayIdx].summary = newSummary.trim();
-            await db.travels.update(currentTravelId, { days: t.days });
-            renderTravelDays();
+            document.getElementById('edit-day-modal-title').innerText = `Editar - Dia ${day.dayNum}`;
+            document.getElementById('modal-edit-day-index').value = dayIdx;
+            const summaryInput = document.getElementById('modal-edit-day-summary');
+            summaryInput.value = day.summary || '';
+            document.getElementById('modal-edit-day-summary').classList.remove('hidden');
+
+            // Delay focus briefly so the modal is visible before focusing
+            setTimeout(() => {
+                summaryInput.focus();
+                summaryInput.select();
+            }, 10);
+        }
+
+        function closeEditTravelDayModal() {
+            document.getElementById('modal-edit-day-summary').classList.add('hidden');
+        }
+
+        async function saveEditTravelDayModal() {
+            const dayIdx = parseInt(document.getElementById('modal-edit-day-index').value, 10);
+            const newSummary = document.getElementById('modal-edit-day-summary').value.trim();
+            if(!newSummary) return;
+
+            const t = await db.travels.get(currentTravelId);
+            if(t.days[dayIdx]) {
+                t.days[dayIdx].summary = newSummary;
+                await db.travels.update(currentTravelId, { days: t.days });
+                renderTravelDays();
+            }
+            closeEditTravelDayModal();
         }
 
         async function deleteTravelDay(dayIdx) {
-            if(confirm("Excluir este dia do roteiro?")) {
-                const t = await db.travels.get(currentTravelId);
-                t.days.splice(dayIdx, 1);
-                t.days.forEach((d, i) => d.dayNum = i + 1);
-                await db.travels.update(currentTravelId, { days: t.days });
-                renderTravelDays();
-                updateBudgetDayOptions(t.days.length);
-                renderTravelBudget();
-            }
+            const t = await db.travels.get(currentTravelId);
+            const day = t.days[dayIdx];
+            const label = day ? `o Dia ${day.dayNum}` : 'este dia';
+
+            openConfirmDeleteModal({
+                title: 'Excluir Dia',
+                message: `Deseja realmente excluir ${label} do roteiro?`,
+                onConfirm: async () => {
+                    const fresh = await db.travels.get(currentTravelId);
+                    fresh.days.splice(dayIdx, 1);
+                    fresh.days.forEach((d, i) => d.dayNum = i + 1);
+                    await db.travels.update(currentTravelId, { days: fresh.days });
+                    renderTravelDays();
+                    updateBudgetDayOptions(fresh.days.length);
+                    renderTravelBudget();
+                }
+            });
         }
 
         /* AMPLIAR FOTO (ZOOM MODAL) */
-        function openZoomPhotoModal(imgUrl) {
-            document.getElementById('modal-zoom-image-src').src = imgUrl;
+        let zoomPhotosList = [];
+        let zoomPhotoIndex = 0;
+
+        function updateZoomPhotoView() {
+            const img = document.getElementById('modal-zoom-image-src');
+            const prevBtn = document.getElementById('zoom-prev-btn');
+            const nextBtn = document.getElementById('zoom-next-btn');
+
+            if (zoomPhotosList.length === 0) return;
+            img.src = zoomPhotosList[zoomPhotoIndex];
+
+            const showArrows = zoomPhotosList.length > 1;
+            prevBtn.classList.toggle('hidden', !showArrows);
+            nextBtn.classList.toggle('hidden', !showArrows);
+        }
+
+        async function openZoomPhotoModal(dayIdxOrUrl, photoIdx = 0) {
+            if (typeof dayIdxOrUrl === 'number') {
+                const t = await db.travels.get(currentTravelId);
+                const photos = (t && t.days && t.days[dayIdxOrUrl] && t.days[dayIdxOrUrl].photos) ? t.days[dayIdxOrUrl].photos : [];
+                if (photos.length === 0) return;
+                zoomPhotosList = photos;
+                zoomPhotoIndex = Math.max(0, Math.min(photoIdx, photos.length - 1));
+            } else {
+                zoomPhotosList = [dayIdxOrUrl];
+                zoomPhotoIndex = 0;
+            }
+            updateZoomPhotoView();
             document.getElementById('modal-zoom-photo').classList.remove('hidden');
+        }
+
+        function navigateZoomPhoto(step) {
+            if (zoomPhotosList.length <= 1) return;
+            zoomPhotoIndex = (zoomPhotoIndex + step + zoomPhotosList.length) % zoomPhotosList.length;
+            updateZoomPhotoView();
         }
 
         function closeZoomPhotoModal() {
@@ -1131,7 +1303,7 @@
             photos.forEach((url, idx) => {
                 list.innerHTML += `
                     <div class="flex items-center gap-3 bg-palette-linen p-2 rounded-2xl border border-gray-200/50">
-                        <img src="${url}" onclick="openZoomPhotoModal('${url}')" class="w-12 h-12 object-cover rounded-xl flex-shrink-0 cursor-pointer">
+                        <img src="${url}" onclick="openZoomPhotoModal(photoTargetDayIndex, ${idx})" class="w-12 h-12 object-cover rounded-xl flex-shrink-0 cursor-pointer">
                         <span class="text-xs text-app-subtext truncate flex-1">${url}</span>
                         <button onclick="removeDayPhoto(${idx})" class="w-8 h-8 rounded-full bg-white text-palette-watermelon font-bold text-base shadow flex items-center justify-center flex-shrink-0 cursor-pointer">-</button>
                     </div>
@@ -1158,8 +1330,8 @@
                 let carouselHtml = '';
                 if(photos.length > 0) {
                     carouselHtml = `<div class="flex gap-2 overflow-x-auto no-scrollbar py-2 mt-2">`;
-                    photos.forEach(pUrl => {
-                        carouselHtml += `<img src="${pUrl}" onclick="event.stopPropagation(); openZoomPhotoModal('${pUrl}')" class="w-20 h-20 object-cover rounded-2xl flex-shrink-0 shadow-sm border border-gray-100 cursor-pointer hover:opacity-90 transition">`;
+                    photos.forEach((pUrl, pIdx) => {
+                        carouselHtml += `<img src="${pUrl}" onclick="event.stopPropagation(); openZoomPhotoModal(${idx}, ${pIdx})" class="w-20 h-20 object-cover rounded-2xl flex-shrink-0 shadow-sm border border-gray-100 cursor-pointer hover:opacity-90 transition">`;
                     });
                     carouselHtml += `</div>`;
                 }
@@ -1215,8 +1387,8 @@
                         </div>
                         <div class="flex gap-2 overflow-x-auto no-scrollbar py-1">
                 `;
-                photos.forEach(pUrl => {
-                    photosHtml += `<img src="${pUrl}" onclick="openZoomPhotoModal('${pUrl}')" class="w-24 h-24 object-cover rounded-2xl flex-shrink-0 shadow-sm border border-gray-100 cursor-pointer hover:opacity-90 transition">`;
+                photos.forEach((pUrl, pIdx) => {
+                    photosHtml += `<img src="${pUrl}" onclick="openZoomPhotoModal(${idx}, ${pIdx})" class="w-24 h-24 object-cover rounded-2xl flex-shrink-0 shadow-sm border border-gray-100 cursor-pointer hover:opacity-90 transition">`;
                 });
                 photosHtml += `</div></div>`;
                 carouselContainer.innerHTML = photosHtml;
@@ -1373,13 +1545,17 @@
             renderDayTimeline(t.days[currentDayIndex].stops);
         }
 
-        async function removeTimelineStop(stopIdx) {
-            if(confirm("Excluir esta atividade do dia?")) {
-                const t = await db.travels.get(currentTravelId);
-                t.days[currentDayIndex].stops.splice(stopIdx, 1);
-                await db.travels.update(currentTravelId, { days: t.days });
-                renderDayTimeline(t.days[currentDayIndex].stops);
-            }
+        function removeTimelineStop(stopIdx) {
+            openConfirmDeleteModal({
+                title: 'Excluir Atividade',
+                message: 'Deseja realmente excluir esta atividade do dia?',
+                onConfirm: async () => {
+                    const t = await db.travels.get(currentTravelId);
+                    t.days[currentDayIndex].stops.splice(stopIdx, 1);
+                    await db.travels.update(currentTravelId, { days: t.days });
+                    renderDayTimeline(t.days[currentDayIndex].stops);
+                }
+            });
         }
 
         initCustomDropdowns();
