@@ -132,13 +132,11 @@
         
         <!-- MENU SUPERIOR INICIAL -->
         <header id="main-hero-header" class="bg-palette-sunrise rounded-b-[2.5rem] p-6 pb-8 text-app-text shadow-sm relative overflow-hidden transition-all duration-300">
-            <div class="flex justify-between items-start">
-                <div>
-                    <span class="text-[11px] uppercase tracking-wider font-extrabold text-white/80 block">Meu organizador</span>
-                    <h1 class="text-3xl font-black text-white tracking-tight mt-0.5">Minhas Viagens</h1>
-                </div>
-                <button onclick="openAddTravelModal()" class="bg-white hover:bg-opacity-90 text-palette-sunrise font-black px-4 py-2.5 rounded-full text-xs transition cursor-pointer shadow-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-plus text-[10px]"></i> Nova Viagem
+            <span class="text-[11px] uppercase tracking-wider font-extrabold text-white/80 block">Meu organizador</span>
+            <div class="flex justify-between items-center gap-3 mt-0.5">
+                <h1 class="text-3xl font-black text-white tracking-tight leading-none">Minhas Viagens</h1>
+                <button onclick="openAddTravelModal()" aria-label="Nova Viagem" title="Nova Viagem" class="w-10 h-10 bg-white hover:bg-opacity-90 text-palette-sunrise font-black rounded-full transition cursor-pointer shadow-sm flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-plus text-sm"></i>
                 </button>
             </div>
         </header>
