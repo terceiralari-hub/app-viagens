@@ -328,12 +328,12 @@
             <!-- TELA 3: DETALHE DO DIA (LINHA DO TEMPO) -->
             <section id="travel-day-detail-view" class="hidden space-y-4">
                 <div class="bg-palette-sky rounded-3xl p-5 text-app-text shadow-sm flex items-center justify-between">
-                    <button onclick="closeDayDetail()" class="w-10 h-10 rounded-full bg-white text-app-text flex items-center justify-center shadow hover:bg-palette-linen transition cursor-pointer">
+                    <button onclick="closeDayDetail()" class="w-10 h-10 rounded-full bg-white text-app-text flex items-center justify-center shadow hover:bg-palette-linen transition cursor-pointer flex-shrink-0">
                         <i class="fa-solid fa-arrow-left text-sm"></i>
                     </button>
                     <div class="text-right">
-                        <span class="text-[10px] uppercase font-bold text-app-subtext tracking-wider">Detalhamento</span>
-                        <h3 id="day-detail-number-title" class="text-xl font-black leading-tight text-app-text"></h3>
+                        <h3 id="day-detail-number-title" class="text-2xl font-black leading-tight text-app-text"></h3>
+                        <span id="day-detail-date-line" class="hidden text-xs font-medium text-app-subtext block mt-0.5"></span>
                     </div>
                 </div>
 
@@ -346,7 +346,10 @@
                     <!-- Carrossel de Fotos do Dia em Detalhe -->
                     <div id="day-detail-photos-carousel-container"></div>
 
-                    <div id="day-timeline-container" class="space-y-4 relative border-l-2 border-palette-sky/80 ml-3 pl-4"></div>
+                    <!-- Card de Clima do Dia -->
+                    <div id="day-detail-weather-container"></div>
+
+                    <div id="day-timeline-container" class="relative"></div>
 
                     <div class="bg-white border border-gray-200/60 p-5 rounded-3xl shadow-sm space-y-3 mt-6">
                         <h4 class="font-bold text-xs text-app-text flex items-center gap-1.5">
@@ -543,6 +546,11 @@
                 <input type="hidden" id="modal-edit-day-index">
 
                 <div class="ui-field-group">
+                    <span class="ui-field-label">Data (Opcional)</span>
+                    <input type="date" id="modal-edit-day-date" class="ui-input">
+                </div>
+
+                <div class="ui-field-group">
                     <span class="ui-field-label">Resumo do Dia</span>
                     <input type="text" id="modal-edit-day-summary" placeholder="Ex: Passeio no centro histórico..." onkeydown="if(event.key==='Enter') saveEditTravelDayModal()" class="ui-input">
                 </div>
@@ -580,6 +588,44 @@
                         Excluir
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- MODAL: DEFINIR CIDADE DO DIA (CLIMA) -->
+        <div id="modal-edit-day-city" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeEditDayCityModal()">
+            <div class="bg-white border border-gray-200/60 rounded-3xl max-w-sm w-full p-6 space-y-4 relative shadow-xl" onclick="event.stopPropagation()">
+                <button onclick="closeEditDayCityModal()" class="absolute top-4 right-4 text-app-subtext hover:text-app-text w-8 h-8 rounded-full bg-palette-linen flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div>
+                    <h3 class="text-lg font-black text-app-text">Clima do Dia</h3>
+                    <p class="text-[11px] text-app-subtext mt-0.5">Informe a cidade e a data para ver a previsão ou média dos últimos 2 anos.</p>
+                </div>
+
+                <div class="ui-field-group">
+                    <span class="ui-field-label">Data</span>
+                    <input type="date" id="modal-day-date-input" class="ui-input">
+                </div>
+
+                <div class="ui-field-group">
+                    <span class="ui-field-label">Cidade</span>
+                    <input type="text" id="modal-day-city-input" placeholder="Ex: Lisboa, Tóquio, Salvador..." onkeydown="if(event.key==='Enter') saveDayCityModal()" class="ui-input">
+                </div>
+
+                <p id="modal-day-city-error" class="hidden text-[11px] font-semibold text-palette-watermelon px-1"></p>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="closeEditDayCityModal()" class="w-full bg-palette-linen text-app-text font-black py-3 rounded-2xl text-xs cursor-pointer hover:bg-gray-200 transition">
+                        Cancelar
+                    </button>
+                    <button id="modal-day-city-save-btn" onclick="saveDayCityModal()" class="w-full bg-palette-sunrise text-white font-black py-3 rounded-2xl text-xs cursor-pointer shadow-sm hover:opacity-90 transition">
+                        Buscar Clima
+                    </button>
+                </div>
+
+                <button id="modal-day-city-clear-btn" onclick="clearDayCityModal()" class="hidden w-full text-center text-[11px] font-bold text-app-subtext hover:text-palette-watermelon transition cursor-pointer pt-1">
+                    Remover cidade deste dia
+                </button>
             </div>
         </div>
 
@@ -741,6 +787,8 @@
                     closeConfirmDeleteModal();
                 } else if (!document.getElementById('modal-edit-day-summary').classList.contains('hidden')) {
                     closeEditTravelDayModal();
+                } else if (!document.getElementById('modal-edit-day-city').classList.contains('hidden')) {
+                    closeEditDayCityModal();
                 }
             }
         });
@@ -1159,6 +1207,7 @@
 
             document.getElementById('edit-day-modal-title').innerText = `Editar - Dia ${day.dayNum}`;
             document.getElementById('modal-edit-day-index').value = dayIdx;
+            document.getElementById('modal-edit-day-date').value = day.date || '';
             const summaryInput = document.getElementById('modal-edit-day-summary');
             summaryInput.value = day.summary || '';
             document.getElementById('modal-edit-day-summary').classList.remove('hidden');
@@ -1177,11 +1226,17 @@
         async function saveEditTravelDayModal() {
             const dayIdx = parseInt(document.getElementById('modal-edit-day-index').value, 10);
             const newSummary = document.getElementById('modal-edit-day-summary').value.trim();
+            const newDate = document.getElementById('modal-edit-day-date').value;
             if(!newSummary) return;
 
             const t = await db.travels.get(currentTravelId);
             if(t.days[dayIdx]) {
+                const dateChanged = (t.days[dayIdx].date || '') !== (newDate || '');
                 t.days[dayIdx].summary = newSummary;
+                t.days[dayIdx].date = newDate;
+                if (dateChanged) {
+                    t.days[dayIdx].weatherCache = null;
+                }
                 await db.travels.update(currentTravelId, { days: t.days });
                 renderTravelDays();
             }
@@ -1324,36 +1379,25 @@
 
             days.forEach((d, idx) => {
                 const stopsCount = (d.stops || []).length;
-                const dateDisplay = d.date ? ` • ${d.date.split('-').reverse().join('/')}` : '';
-                const photos = d.photos || [];
-
-                let carouselHtml = '';
-                if(photos.length > 0) {
-                    carouselHtml = `<div class="flex gap-2 overflow-x-auto no-scrollbar py-2 mt-2">`;
-                    photos.forEach((pUrl, pIdx) => {
-                        carouselHtml += `<img src="${pUrl}" onclick="event.stopPropagation(); openZoomPhotoModal(${idx}, ${pIdx})" class="w-20 h-20 object-cover rounded-2xl flex-shrink-0 shadow-sm border border-gray-100 cursor-pointer hover:opacity-90 transition">`;
-                    });
-                    carouselHtml += `</div>`;
+                let dateDisplay = '';
+                if (d.date) {
+                    const [year, month, day] = d.date.split('-');
+                    dateDisplay = ` - ${day}/${month}/${year.slice(-2)}`;
                 }
 
                 container.innerHTML += `
                     <div class="relative bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm cursor-pointer hover:border-palette-sunrise transition"
                          onclick="openDayDetail(${idx})">
-                        <div class="flex justify-between items-start">
+                        <div class="flex justify-between items-start gap-2">
                             <div class="flex-1 min-w-0">
                                 <h3 class="text-xs font-black text-palette-sunrise uppercase tracking-wider">Dia ${d.dayNum}${dateDisplay}</h3>
                                 <p class="text-sm font-bold text-app-text truncate leading-snug mt-0.5">${d.summary}</p>
                             </div>
-                            <div class="flex items-center gap-1">
-                                <button onclick="event.stopPropagation(); openDayPhotosModal(${idx})" class="text-palette-sunrise hover:opacity-80 p-1.5 text-xs bg-palette-linen rounded-full cursor-pointer" title="Gerenciar Fotos">
-                                    <i class="fa-solid fa-camera"></i>
-                                </button>
-                                <button onclick="event.stopPropagation(); editTravelDay(${idx})" class="text-app-subtext hover:text-app-text p-1.5 text-xs"><i class="fa-solid fa-pen"></i></button>
-                                <button onclick="event.stopPropagation(); deleteTravelDay(${idx})" class="text-palette-watermelon p-1.5 text-xs"><i class="fa-solid fa-trash"></i></button>
+                            <div class="flex items-center gap-1 flex-shrink-0">
+                                <button onclick="event.stopPropagation(); editTravelDay(${idx})" class="text-app-subtext hover:text-app-text p-1.5 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="event.stopPropagation(); deleteTravelDay(${idx})" class="text-palette-watermelon p-1.5 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
-
-                        ${carouselHtml}
 
                         <p class="text-[10px] text-app-subtext mt-2 flex items-center gap-1">
                             <i class="fa-solid fa-location-dot text-[9px]"></i> ${stopsCount} atividade(s)
@@ -1369,8 +1413,23 @@
             const t = await db.travels.get(currentTravelId);
             const d = t.days[idx];
 
-            const dateDisplay = d.date ? ` (${d.date.split('-').reverse().join('/')})` : '';
-            document.getElementById('day-detail-number-title').innerText = `Dia ${d.dayNum}${dateDisplay}`;
+            const dateLineEl = document.getElementById('day-detail-date-line');
+
+            if (d.date) {
+                const [year, month, day] = d.date.split('-');
+                const shortDate = `${day}/${month}/${year.slice(-2)}`;
+                const localDate = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
+                const rawWeekday = localDate.toLocaleDateString('pt-BR', { weekday: 'long' });
+                const weekdayLabel = rawWeekday.charAt(0).toUpperCase() + rawWeekday.slice(1);
+
+                dateLineEl.innerText = `${shortDate} • ${weekdayLabel}`;
+                dateLineEl.classList.remove('hidden');
+            } else {
+                dateLineEl.innerText = '';
+                dateLineEl.classList.add('hidden');
+            }
+
+            document.getElementById('day-detail-number-title').innerText = `Dia ${d.dayNum}`;
             document.getElementById('day-detail-summary-display').innerText = d.summary;
 
             /* CARROSSEL DE FOTOS NO DETALHE DO DIA */
@@ -1402,9 +1461,459 @@
                 `;
             }
 
+            loadDayWeather(idx, false);
             renderDayTimeline(d.stops || []);
             document.getElementById('travel-details-view').classList.add('hidden');
             document.getElementById('travel-day-detail-view').classList.remove('hidden');
+        }
+
+        /* ================= CLIMA DO DIA (OPEN-METEO) ================= */
+        function escapeWeatherHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getWeatherVisual(code) {
+            if (code === 0) return { icon: 'fa-sun', color: 'text-palette-sunrise' };
+            if (code === 1 || code === 2) return { icon: 'fa-cloud-sun', color: 'text-palette-sunrise' };
+            if (code === 3 || code === 45 || code === 48) return { icon: 'fa-cloud', color: 'text-app-subtext' };
+            if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { icon: 'fa-cloud-rain', color: 'text-[#5A8DEE]' };
+            if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: 'fa-snowflake', color: 'text-[#6CA6CD]' };
+            if (code >= 95) return { icon: 'fa-cloud-bolt', color: 'text-[#7C6CE0]' };
+            return { icon: 'fa-cloud-sun', color: 'text-palette-sunrise' };
+        }
+
+        function determineWeatherMode(dateStr) {
+            const [y, m, day] = dateStr.split('-').map(Number);
+            const target = new Date(y, m - 1, day);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffDays = Math.round((target - today) / 86400000);
+            return (diffDays >= 0 && diffDays <= 15) ? 'forecast' : 'history';
+        }
+
+        function getHistoricalDatesLast2Years(dateStr) {
+            const [, m, day] = dateStr.split('-').map(Number);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const results = [];
+
+            let candidateYear = today.getFullYear();
+            while (results.length < 2 && candidateYear > 1950) {
+                const isLeap = (candidateYear % 4 === 0 && candidateYear % 100 !== 0) || (candidateYear % 400 === 0);
+                const safeDay = (m === 2 && day === 29 && !isLeap) ? 28 : day;
+                const candidate = new Date(candidateYear, m - 1, safeDay);
+                if (candidate < today) {
+                    const mm = String(m).padStart(2, '0');
+                    const dd = String(safeDay).padStart(2, '0');
+                    results.push(`${candidateYear}-${mm}-${dd}`);
+                }
+                candidateYear--;
+            }
+            return results;
+        }
+
+        async function geocodeCity(query) {
+            const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=pt&format=json`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Falha ao buscar localização.');
+            const data = await res.json();
+            if (!data.results || data.results.length === 0) return null;
+            const r = data.results[0];
+            return {
+                name: r.name,
+                country: r.country || '',
+                lat: r.latitude,
+                lon: r.longitude
+            };
+        }
+
+        function renderWeatherCard(dayIdx, state, payload = {}) {
+            const container = document.getElementById('day-detail-weather-container');
+            if (!container) return;
+
+            if (state === 'no-date') {
+                container.innerHTML = `
+                    <button onclick="openEditDayCityModal(${dayIdx})" class="w-full bg-white/75 hover:bg-white border border-dashed border-palette-sky rounded-2xl px-4 py-3 flex items-center justify-between text-left transition cursor-pointer">
+                        <span class="flex items-center gap-2.5 text-xs font-semibold text-app-subtext">
+                            <span class="w-8 h-8 rounded-full bg-palette-sky/35 text-palette-sunrise flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-cloud-sun text-sm"></i>
+                            </span>
+                            Adicionar data e cidade para ver o clima
+                        </span>
+                        <span class="text-xs font-bold text-palette-sunrise flex-shrink-0">+ Clima</span>
+                    </button>
+                `;
+                return;
+            }
+
+            if (state === 'no-city') {
+                container.innerHTML = `
+                    <button onclick="openEditDayCityModal(${dayIdx})" class="w-full bg-white/75 hover:bg-white border border-dashed border-palette-sky rounded-2xl px-4 py-3 flex items-center justify-between text-left transition cursor-pointer">
+                        <span class="flex items-center gap-2.5 text-xs font-semibold text-app-subtext">
+                            <span class="w-8 h-8 rounded-full bg-palette-sky/35 text-palette-sunrise flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-cloud-sun text-sm"></i>
+                            </span>
+                            Adicionar cidade para ver o clima
+                        </span>
+                        <span class="text-xs font-bold text-palette-sunrise flex-shrink-0">+ Cidade</span>
+                    </button>
+                `;
+                return;
+            }
+
+            if (state === 'loading') {
+                const cityLabel = escapeWeatherHtml(payload.city || '');
+                container.innerHTML = `
+                    <div class="bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-full bg-palette-sky/35 text-app-subtext flex items-center justify-center">
+                                <i class="fa-solid fa-spinner fa-spin text-sm"></i>
+                            </span>
+                            <div>
+                                <p class="text-xs font-black text-app-text">${cityLabel || 'Carregando clima...'}</p>
+                                <p class="text-[11px] text-app-subtext">Consultando dados meteorológicos</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (state === 'error') {
+                const cityLabel = escapeWeatherHtml(payload.city || 'Cidade');
+                container.innerHTML = `
+                    <div class="bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-9 h-9 rounded-full bg-palette-linen text-app-subtext flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-cloud-slash text-sm"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-black text-app-text truncate">${cityLabel}</p>
+                                <p class="text-[11px] text-app-subtext">Não foi possível atualizar o clima agora.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button onclick="openEditDayCityModal(${dayIdx})" class="w-7 h-7 rounded-full text-app-subtext hover:bg-palette-linen flex items-center justify-center cursor-pointer" title="Alterar cidade">
+                                <i class="fa-solid fa-pen text-[10px]"></i>
+                            </button>
+                            <button onclick="loadDayWeather(${dayIdx}, true)" class="w-7 h-7 rounded-full text-palette-sunrise hover:bg-palette-linen flex items-center justify-center cursor-pointer" title="Tentar novamente">
+                                <i class="fa-solid fa-rotate-right text-[11px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const w = payload;
+            const visual = getWeatherVisual(w.weatherCode);
+            const isForecast = w.mode === 'forecast';
+            const badgeText = isForecast ? 'Previsão' : 'Histórico 2 anos';
+            const badgeClass = isForecast
+                ? 'bg-palette-sunrise/15 text-palette-sunrise'
+                : 'bg-palette-sky/50 text-app-text/75';
+            const cityText = escapeWeatherHtml(w.city);
+            const tempStr = (v) => (typeof v === 'number' && !Number.isNaN(v)) ? `${Math.round(v)}°` : '--';
+            const rainStr = (typeof w.rainProb === 'number' && !Number.isNaN(w.rainProb)) ? `${Math.round(w.rainProb)}%` : '--';
+
+            container.innerHTML = `
+                <div class="bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-9 h-9 rounded-full bg-palette-sky/35 ${visual.color} flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid ${visual.icon} text-base"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-xs font-black text-app-text truncate">${cityText}</span>
+                                    <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeClass}">${badgeText}</span>
+                                </div>
+                                ${!isForecast && w.yearsUsed && w.yearsUsed.length ? `<span class="text-[10px] text-app-subtext block">Base: ${w.yearsUsed.join(' e ')}</span>` : `<span class="text-[10px] text-app-subtext block">Previsão atualizada</span>`}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button onclick="openEditDayCityModal(${dayIdx})" class="w-7 h-7 rounded-full text-app-subtext hover:text-app-text hover:bg-palette-linen flex items-center justify-center transition cursor-pointer" title="Alterar cidade">
+                                <i class="fa-solid fa-pen text-[10px]"></i>
+                            </button>
+                            <button onclick="loadDayWeather(${dayIdx}, true)" class="w-7 h-7 rounded-full text-palette-sunrise hover:bg-palette-linen flex items-center justify-center transition cursor-pointer" title="Atualizar clima">
+                                <i class="fa-solid fa-rotate-right text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="bg-palette-linen/70 rounded-2xl py-2 px-1">
+                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Mín</span>
+                            <span class="block text-sm font-black text-app-text mt-0.5">${tempStr(w.min)}</span>
+                        </div>
+                        <div class="bg-palette-linen/70 rounded-2xl py-2 px-1">
+                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Méd</span>
+                            <span class="block text-sm font-black text-app-text mt-0.5">${tempStr(w.mean)}</span>
+                        </div>
+                        <div class="bg-palette-linen/70 rounded-2xl py-2 px-1">
+                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Máx</span>
+                            <span class="block text-sm font-black text-palette-sunrise mt-0.5">${tempStr(w.max)}</span>
+                        </div>
+                        <div class="bg-palette-sky/25 rounded-2xl py-2 px-1">
+                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Chuva</span>
+                            <span class="block text-sm font-black text-[#5A8DEE] mt-0.5">${rainStr}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function loadDayWeather(dayIdx, forceRefresh = false) {
+            const t = await db.travels.get(currentTravelId);
+            if (!t || !t.days || !t.days[dayIdx]) return;
+            const d = t.days[dayIdx];
+
+            if (!d.date) {
+                renderWeatherCard(dayIdx, 'no-date');
+                return;
+            }
+            if (!d.city) {
+                renderWeatherCard(dayIdx, 'no-city');
+                return;
+            }
+
+            const mode = determineWeatherMode(d.date);
+            const cache = d.weatherCache;
+            const sixHours = 6 * 60 * 60 * 1000;
+            const cacheValid = cache
+                && cache.date === d.date
+                && cache.city === d.city
+                && cache.mode === mode
+                && (mode === 'history' || (Date.now() - (cache.fetchedAt || 0)) < sixHours);
+
+            if (!forceRefresh && cacheValid) {
+                renderWeatherCard(dayIdx, 'ready', cache);
+                return;
+            }
+
+            renderWeatherCard(dayIdx, 'loading', { city: d.city });
+
+            try {
+                let lat = d.cityLat;
+                let lon = d.cityLon;
+                let resolvedCity = d.city;
+
+                if (typeof lat !== 'number' || typeof lon !== 'number') {
+                    const geo = await geocodeCity(d.city);
+                    if (!geo) throw new Error('Cidade não encontrada.');
+                    lat = geo.lat;
+                    lon = geo.lon;
+                    resolvedCity = geo.name;
+                    d.city = resolvedCity;
+                    d.cityLat = lat;
+                    d.cityLon = lon;
+                }
+
+                let weatherData;
+
+                if (mode === 'forecast') {
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_probability_max&timezone=auto&start_date=${d.date}&end_date=${d.date}`;
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error('Erro na previsão.');
+                    const json = await res.json();
+                    const daily = json.daily;
+                    if (!daily || !daily.time || daily.time.length === 0) throw new Error('Sem dados.');
+                    const min = daily.temperature_2m_min[0];
+                    const max = daily.temperature_2m_max[0];
+                    const mean = daily.temperature_2m_mean ? daily.temperature_2m_mean[0] : (min + max) / 2;
+                    weatherData = {
+                        mode: 'forecast',
+                        date: d.date,
+                        city: resolvedCity,
+                        lat, lon,
+                        min, max, mean,
+                        rainProb: daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : 0,
+                        weatherCode: daily.weather_code ? daily.weather_code[0] : 0,
+                        yearsUsed: [],
+                        fetchedAt: Date.now()
+                    };
+                } else {
+                    const histDates = getHistoricalDatesLast2Years(d.date);
+                    const samples = await Promise.all(histDates.map(async (hd) => {
+                        const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${hd}&end_date=${hd}&daily=weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum&timezone=auto`;
+                        const res = await fetch(url);
+                        if (!res.ok) return null;
+                        const json = await res.json();
+                        const daily = json.daily;
+                        if (!daily || !daily.time || daily.time.length === 0) return null;
+                        const min = daily.temperature_2m_min[0];
+                        const max = daily.temperature_2m_max[0];
+                        const mean = daily.temperature_2m_mean ? daily.temperature_2m_mean[0] : (min + max) / 2;
+                        const precip = daily.precipitation_sum ? (daily.precipitation_sum[0] || 0) : 0;
+                        const code = daily.weather_code ? daily.weather_code[0] : 0;
+                        if (typeof min !== 'number' || typeof max !== 'number') return null;
+                        return { year: hd.slice(0, 4), min, max, mean, precip, code };
+                    }));
+
+                    const valid = samples.filter(Boolean);
+                    if (valid.length === 0) throw new Error('Histórico indisponível.');
+
+                    const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+                    const rainyDays = valid.filter(s => s.precip >= 0.5).length;
+                    const dominantCode = valid.reduce((prev, cur) => (cur.code > prev ? cur.code : prev), valid[0].code);
+
+                    weatherData = {
+                        mode: 'history',
+                        date: d.date,
+                        city: resolvedCity,
+                        lat, lon,
+                        min: avg(valid.map(s => s.min)),
+                        max: avg(valid.map(s => s.max)),
+                        mean: avg(valid.map(s => s.mean)),
+                        rainProb: (rainyDays / valid.length) * 100,
+                        weatherCode: dominantCode,
+                        yearsUsed: valid.map(s => s.year),
+                        fetchedAt: Date.now()
+                    };
+                }
+
+                const fresh = await db.travels.get(currentTravelId);
+                if (fresh && fresh.days && fresh.days[dayIdx]) {
+                    fresh.days[dayIdx].city = resolvedCity;
+                    fresh.days[dayIdx].cityLat = lat;
+                    fresh.days[dayIdx].cityLon = lon;
+                    fresh.days[dayIdx].weatherCache = weatherData;
+                    await db.travels.update(currentTravelId, { days: fresh.days });
+                }
+
+                if (currentDayIndex === dayIdx) {
+                    renderWeatherCard(dayIdx, 'ready', weatherData);
+                }
+            } catch (err) {
+                if (currentDayIndex !== dayIdx) return;
+                if (cache && cache.date === d.date && cache.city === d.city) {
+                    renderWeatherCard(dayIdx, 'ready', cache);
+                } else {
+                    renderWeatherCard(dayIdx, 'error', { city: d.city });
+                }
+            }
+        }
+
+        function updateDayDetailDateHeader(dateStr) {
+            const dateLineEl = document.getElementById('day-detail-date-line');
+            if (!dateLineEl) return;
+            if (dateStr) {
+                const [year, month, day] = dateStr.split('-');
+                const shortDate = `${day}/${month}/${year.slice(-2)}`;
+                const localDate = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
+                const rawWeekday = localDate.toLocaleDateString('pt-BR', { weekday: 'long' });
+                const weekdayLabel = rawWeekday.charAt(0).toUpperCase() + rawWeekday.slice(1);
+                dateLineEl.innerText = `${shortDate} • ${weekdayLabel}`;
+                dateLineEl.classList.remove('hidden');
+            } else {
+                dateLineEl.innerText = '';
+                dateLineEl.classList.add('hidden');
+            }
+        }
+
+        async function openEditDayCityModal(dayIdx) {
+            currentDayIndex = dayIdx;
+            const t = await db.travels.get(currentTravelId);
+            const d = t && t.days ? t.days[dayIdx] : null;
+            if (!d) return;
+
+            const dateInput = document.getElementById('modal-day-date-input');
+            const input = document.getElementById('modal-day-city-input');
+            const errEl = document.getElementById('modal-day-city-error');
+            const clearBtn = document.getElementById('modal-day-city-clear-btn');
+
+            dateInput.value = d.date || '';
+            input.value = d.city || '';
+            errEl.classList.add('hidden');
+            errEl.innerText = '';
+            clearBtn.classList.toggle('hidden', !d.city);
+
+            document.getElementById('modal-edit-day-city').classList.remove('hidden');
+            setTimeout(() => {
+                if (!d.date) {
+                    dateInput.focus();
+                } else {
+                    input.focus();
+                    input.select();
+                }
+            }, 10);
+        }
+
+        function closeEditDayCityModal() {
+            document.getElementById('modal-edit-day-city').classList.add('hidden');
+        }
+
+        async function saveDayCityModal() {
+            const dateInput = document.getElementById('modal-day-date-input');
+            const input = document.getElementById('modal-day-city-input');
+            const errEl = document.getElementById('modal-day-city-error');
+            const saveBtn = document.getElementById('modal-day-city-save-btn');
+            const dateVal = dateInput.value;
+            const query = input.value.trim();
+
+            if (!dateVal) {
+                errEl.innerText = 'Selecione a data deste dia para consultar o clima.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            if (!query) {
+                errEl.innerText = 'Digite o nome da cidade.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            saveBtn.disabled = true;
+            saveBtn.innerText = 'Buscando...';
+
+            try {
+                const geo = await geocodeCity(query);
+                if (!geo) {
+                    errEl.innerText = 'Cidade não encontrada. Tente especificar melhor (ex.: Porto, Portugal).';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                const t = await db.travels.get(currentTravelId);
+                if (t && t.days && t.days[currentDayIndex]) {
+                    t.days[currentDayIndex].date = dateVal;
+                    t.days[currentDayIndex].city = geo.name;
+                    t.days[currentDayIndex].cityLat = geo.lat;
+                    t.days[currentDayIndex].cityLon = geo.lon;
+                    t.days[currentDayIndex].weatherCache = null;
+                    await db.travels.update(currentTravelId, { days: t.days });
+                }
+
+                updateDayDetailDateHeader(dateVal);
+                renderTravelDays();
+                closeEditDayCityModal();
+                loadDayWeather(currentDayIndex, true);
+            } catch (err) {
+                errEl.innerText = 'Erro ao buscar a cidade. Verifique sua conexão.';
+                errEl.classList.remove('hidden');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerText = 'Buscar Clima';
+            }
+        }
+
+        async function clearDayCityModal() {
+            const t = await db.travels.get(currentTravelId);
+            if (t && t.days && t.days[currentDayIndex]) {
+                delete t.days[currentDayIndex].city;
+                delete t.days[currentDayIndex].cityLat;
+                delete t.days[currentDayIndex].cityLon;
+                delete t.days[currentDayIndex].weatherCache;
+                await db.travels.update(currentTravelId, { days: t.days });
+            }
+            closeEditDayCityModal();
+            renderWeatherCard(currentDayIndex, 'no-city');
         }
 
         function closeDayDetail() {
@@ -1413,7 +1922,7 @@
             renderTravelDays();
         }
 
-        /* TIMELINE COM CHECKBOX QUADRADO ARREDONDADO MINIMALISTA */
+        /* TIMELINE EM CARDS COM LINHA FINA CONTÍNUA / PONTILHADA */
         function renderDayTimeline(stops) {
             const container = document.getElementById('day-timeline-container');
             container.innerHTML = '';
@@ -1426,31 +1935,61 @@
             stops.sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00'));
 
             stops.forEach((s, idx) => {
-                const isDone = s.done ? 'line-through opacity-40' : '';
+                const isFirst = idx === 0;
+                const isLast = idx === stops.length - 1;
+                const prevDone = !isFirst && Boolean(stops[idx - 1].done);
+                const nextDone = !isLast && Boolean(stops[idx + 1].done);
+
+                const topLineClass = (prevDone && s.done)
+                    ? 'border-solid border-palette-watermelon/50'
+                    : 'border-dashed border-palette-sky';
+                const bottomLineClass = (s.done && nextDone)
+                    ? 'border-solid border-palette-watermelon/50'
+                    : 'border-dashed border-palette-sky';
+
+                const dotClass = s.done
+                    ? 'bg-palette-watermelon border-[1.5px] border-palette-watermelon'
+                    : 'bg-palette-linen border-[1.5px] border-palette-sunrise';
+
+                const cardDoneClass = s.done
+                    ? 'bg-white/45 border-gray-200/35 shadow-none'
+                    : 'bg-white border-gray-200/60 shadow-sm';
+                const contentDoneClass = s.done ? 'opacity-50' : '';
+                const textDoneClass = s.done ? 'line-through' : '';
+                const timeColorClass = s.done ? 'text-app-subtext line-through' : 'text-palette-sunrise';
                 
                 container.innerHTML += `
-                    <div class="relative pl-2 pb-2">
-                        <div class="absolute -left-[22px] top-1.5 w-3 h-3 rounded-full bg-palette-sunrise border-2 border-white shadow-sm"></div>
-                        
-                        <div class="flex items-start gap-2">
-                            <div class="pt-0.5">
-                                <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleTimelineStop(${idx}, this.checked)" class="custom-checkbox-sq flex-shrink-0">
-                            </div>
-                            <span class="text-xs font-bold text-app-subtext w-10 pt-0.5 flex-shrink-0 ${isDone}">${s.time || '09:00'}</span>
-                            
-                            <div class="flex-1 space-y-1">
-                                <div class="flex justify-between items-start">
-                                    <h4 class="text-sm font-bold text-app-text leading-snug ${isDone}">${s.title}</h4>
-                                    <div class="flex items-center gap-1.5">
-                                        <button onclick="event.stopPropagation(); toggleStopTransport(${idx})" class="text-app-subtext hover:text-app-text p-1 cursor-pointer">
+                    <div class="relative pl-7 pb-3 last:pb-0">
+                        <div class="relative">
+                            ${!isFirst ? `<div class="absolute -left-[22px] top-0 h-1/2 border-l ${topLineClass}"></div>` : ''}
+                            ${!isLast ? `<div class="absolute -left-[22px] top-1/2 -bottom-3 border-l ${bottomLineClass}"></div>` : ''}
+                            <div class="absolute -left-[27.5px] top-1/2 -translate-y-1/2 w-3 h-3 rounded-full ${dotClass} z-10 transition-colors"></div>
+
+                            <div class="${cardDoneClass} border rounded-2xl p-3.5 space-y-1.5 transition">
+                                <div class="flex items-center justify-between gap-2 ${contentDoneClass}">
+                                    <span class="text-sm font-extrabold tracking-wide ${timeColorClass}">${s.time || '09:00'}</span>
+                                    <div class="flex items-center gap-1">
+                                        <button onclick="event.stopPropagation(); toggleStopTransport(${idx})" class="w-6 h-6 rounded-full text-app-subtext hover:text-app-text hover:bg-palette-linen flex items-center justify-center transition cursor-pointer" title="Locomoção / Anotações">
                                             <i class="fa-solid fa-chevron-down text-[10px]" id="stop-icon-${idx}"></i>
                                         </button>
-                                        <button onclick="openEditTimelineStopModal(${idx})" class="text-palette-sunrise p-1 text-[11px] cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                                        <button onclick="removeTimelineStop(${idx})" class="text-palette-watermelon p-1 text-[11px] cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                        <button onclick="openEditTimelineStopModal(${idx})" class="w-6 h-6 rounded-full text-palette-sunrise hover:bg-palette-linen flex items-center justify-center transition cursor-pointer" title="Editar atividade">
+                                            <i class="fa-solid fa-pen text-[10px]"></i>
+                                        </button>
+                                        <button onclick="removeTimelineStop(${idx})" class="w-6 h-6 rounded-full text-palette-watermelon hover:bg-palette-linen flex items-center justify-center transition cursor-pointer" title="Excluir atividade">
+                                            <i class="fa-solid fa-trash text-[10px]"></i>
+                                        </button>
                                     </div>
                                 </div>
-                                ${s.desc ? `<p class="text-xs text-app-subtext whitespace-pre-wrap ${isDone}">${s.desc}</p>` : ''}
-                                
+
+                                <div class="flex items-start">
+                                    <div class="pt-[3px]">
+                                        <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleTimelineStop(${idx}, this.checked)" class="custom-checkbox-sq flex-shrink-0">
+                                    </div>
+                                    <h4 class="flex-1 text-sm font-bold text-app-text leading-snug ${contentDoneClass} ${textDoneClass}">${s.title}</h4>
+                                </div>
+
+                                ${s.desc ? `<p class="text-xs text-app-subtext leading-relaxed whitespace-pre-wrap pl-[1.25rem] ${contentDoneClass} ${textDoneClass}">${s.desc}</p>` : ''}
+
                                 <div id="stop-transport-panel-${idx}" class="hidden mt-2 p-3 bg-palette-linen rounded-2xl border border-gray-200/50 shadow-inner">
                                     <div class="flex items-center gap-1.5 mb-1 text-[10px] text-palette-berry font-bold uppercase tracking-wider">
                                         <i class="fa-solid fa-train-subway"></i> Locomoção / Anotações
