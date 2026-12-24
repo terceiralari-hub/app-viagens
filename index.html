@@ -73,7 +73,7 @@
             width: 100%; background-color: #F7F5F2; color: #2D2D2D;
             font-size: 13px; font-weight: 500; padding: 12px 16px;
             border-radius: 18px; border: 1px solid #E5E0D8;
-            display: flex; justify-between: space-between; align-items: center;
+            display: flex; justify-content: space-between; align-items: center;
             cursor: pointer; transition: all 0.2s ease; user-select: none;
         }
         .custom-select-container.open .custom-select-options { display: block; animation: fadeIn 0.15s ease-out; }
@@ -124,6 +124,26 @@
 
         input[type="date"]::-webkit-calendar-picker-indicator,
         input[type="time"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
+
+        .weather-hour-card {
+            flex: 0 0 calc((100% - 32px) / 5);
+            scroll-snap-align: start;
+        }
+        .rain-expand-wrap {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 0.25s ease, opacity 0.2s ease, margin-top 0.25s ease;
+            margin-top: 0;
+        }
+        .rain-expand-wrap.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            margin-top: 2px;
+        }
+        .rain-expand-inner {
+            overflow: hidden;
+        }
     </style>
 </head>
 <body class="min-h-screen pb-12">
@@ -169,6 +189,7 @@
                 <div class="bg-white p-1.5 rounded-full shadow-sm border border-gray-200/60 flex text-xs font-bold">
                     <button onclick="setTravelTab('itinerario')" id="ttab-itinerario" class="flex-1 py-2.5 rounded-full text-center transition cursor-pointer bg-palette-sunrise text-white shadow-sm">Itinerário</button>
                     <button onclick="setTravelTab('orcamento')" id="ttab-orcamento" class="flex-1 py-2.5 rounded-full text-center transition cursor-pointer text-app-subtext hover:text-app-text">Orçamento</button>
+                    <button onclick="setTravelTab('planejamento')" id="ttab-planejamento" class="flex-1 py-2.5 rounded-full text-center transition cursor-pointer text-app-subtext hover:text-app-text">Planejamento</button>
                 </div>
 
                 <!-- ================= ABA ITINERÁRIO ================= -->
@@ -197,6 +218,20 @@
                             + Adicionar Dia ao Roteiro
                         </button>
                     </div>
+
+                    <div class="pt-0.5 pb-1 flex flex-col items-center gap-1">
+                        <div class="flex items-center justify-center gap-2.5 text-[10px] font-medium text-app-subtext/70 opacity-40 hover:opacity-100 transition-opacity">
+                            <button type="button" onclick="exportCurrentTravelBackup()" class="hover:text-palette-sunrise transition cursor-pointer inline-flex items-center gap-1">
+                                <i class="fa-solid fa-download text-[9px]"></i> backup
+                            </button>
+                            <span class="opacity-40">•</span>
+                            <button type="button" onclick="triggerImportTravelBackup()" class="hover:text-palette-sunrise transition cursor-pointer inline-flex items-center gap-1">
+                                <i class="fa-solid fa-upload text-[9px]"></i> restaurar
+                            </button>
+                            <input type="file" id="travel-backup-file-input" accept=".json,application/json" class="hidden" onchange="handleTravelBackupFileSelected(event)">
+                        </div>
+                        <p id="travel-backup-status" class="hidden text-[10px] text-app-subtext text-center"></p>
+                    </div>
                 </div>
 
                 <!-- ================= ABA ORÇAMENTO ================= -->
@@ -211,13 +246,8 @@
                     </div>
 
                     <div id="budget-daily-summary" class="hidden bg-palette-sky/30 border border-palette-sky/60 p-4 rounded-3xl flex justify-between items-center shadow-sm">
-                        <div>
-                            <p class="text-[10px] uppercase font-bold text-app-subtext tracking-wider">Média Diária</p>
-                            <p class="text-[10px] text-app-subtext mt-0.5" id="budget-days-count">0 dias</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-sm font-bold text-app-text" id="budget-daily-planned">R$ 0,00 <span class="text-[9px] font-normal text-app-subtext">/ plan.</span></p>
-                        </div>
+                        <p class="text-[10px] uppercase font-bold text-app-subtext tracking-wider">Média Diária</p>
+                        <p class="text-sm font-bold text-app-text" id="budget-daily-planned">R$ 0,00 <span class="text-[9px] font-normal text-app-subtext">/ plan.</span></p>
                     </div>
 
                     <!-- Configuração de Moeda Local -->
@@ -231,24 +261,38 @@
                                 <button onclick="setCurrencyView('LOC')" id="cur-LOC" class="px-3 py-1 rounded-full bg-palette-linen text-app-subtext cursor-pointer">Moeda Local</button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div class="ui-field-group">
-                                <span class="ui-field-label">Símbolo Local</span>
-                                <input type="text" id="travel-currency-symbol" value="US$" class="ui-input !py-1.5" onchange="saveTravelBudgetSettings()">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Moeda local</label>
+                                <div class="custom-select-container" data-id="travel-currency-code">
+                                    <div class="custom-select-trigger justify-between !py-2 !text-xs" tabindex="0">
+                                        <span class="trigger-label truncate" id="travel-currency-code-label">US$ • USD</span>
+                                        <i class="fa-solid fa-chevron-down text-palette-sunrise text-[8px] shrink-0"></i>
+                                    </div>
+                                    <div class="custom-select-options" id="travel-currency-options"></div>
+                                    <input type="hidden" id="travel-currency-code" value="USD">
+                                    <input type="hidden" id="travel-currency-symbol" value="US$">
+                                </div>
                             </div>
-                            <div class="ui-field-group">
-                                <span class="ui-field-label">Cotação (1 LOC = R$)</span>
-                                <input type="number" step="0.0001" id="travel-currency-rate" value="5.00" class="ui-input !py-1.5" onchange="saveTravelBudgetSettings()">
+                            <div>
+                                <div class="flex items-center justify-between mb-1 pl-1 pr-0.5">
+                                    <label class="text-[10px] font-bold text-app-subtext">Cotação (1 LOC = R$)</label>
+                                    <button type="button" id="btn-refresh-currency-rate" onclick="refreshTravelExchangeRate(true)" title="Atualizar cotação" class="text-[10px] text-palette-sunrise hover:opacity-80 cursor-pointer px-1">
+                                        <i class="fa-solid fa-rotate-right" id="icon-refresh-currency-rate"></i>
+                                    </button>
+                                </div>
+                                <input type="number" step="0.0001" min="0.0001" id="travel-currency-rate" value="5.00" class="ui-input !py-2 !text-xs" onchange="saveTravelBudgetSettings()">
                             </div>
                         </div>
+                        <p id="travel-currency-status" class="text-[10px] text-app-subtext pl-1 -mt-1 hidden"></p>
                     </div>
 
                     <!-- Formulário de Despesa -->
                     <form id="form-travel-budget" onsubmit="addTravelBudgetItem(event)" class="bg-white border border-gray-200/60 p-4 rounded-3xl shadow-sm space-y-3">
                         <h4 class="font-bold text-xs text-app-text">Adicionar Custo ao Orçamento</h4>
                         
-                        <div class="ui-field-group">
-                            <span class="ui-field-label">Dia da Despesa</span>
+                        <div id="tb-day-wrapper">
+                            <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Dia da despesa</label>
                             <div class="custom-select-container" data-id="tb-day">
                                 <div class="custom-select-trigger !py-2 !text-xs" tabindex="0">
                                     <span class="trigger-label" id="tb-day-label">Custo Geral / Fixo</span>
@@ -259,38 +303,57 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2">
-                            <div class="ui-field-group">
-                                <span class="ui-field-label">Categoria</span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Categoria</label>
                                 <div class="custom-select-container" data-id="tb-category">
-                                    <div class="custom-select-trigger !py-2 !text-xs" tabindex="0">
-                                        <span class="trigger-label">Alimentação</span>
-                                        <i class="fa-solid fa-chevron-down text-palette-sunrise text-[8px]"></i>
+                                    <div class="custom-select-trigger justify-between !py-2 !text-xs" id="tb-category-trigger" tabindex="0">
+                                        <span class="trigger-label" id="tb-category-label">&nbsp;</span>
+                                        <i class="fa-solid fa-chevron-down text-palette-sunrise text-[8px] shrink-0"></i>
                                     </div>
                                     <div class="custom-select-options">
-                                        <div class="custom-option" data-value="Voo">Voo</div>
-                                        <div class="custom-option" data-value="Transporte">Transporte</div>
-                                        <div class="custom-option" data-value="Hospedagem">Hospedagem</div>
-                                        <div class="custom-option selected" data-value="Alimentação">Alimentação</div>
+                                        <div class="custom-option" data-value="Alimentação">Alimentação</div>
                                         <div class="custom-option" data-value="Atividades">Atividades</div>
+                                        <div class="custom-option" data-value="Hospedagem">Hospedagem</div>
                                         <div class="custom-option" data-value="Outros">Outros</div>
+                                        <div class="custom-option" data-value="Transporte">Transporte</div>
+                                        <div class="custom-option" data-value="Voo">Voo</div>
                                     </div>
-                                    <input type="hidden" id="tb-category" value="Alimentação">
+                                    <input type="hidden" id="tb-category" value="">
                                 </div>
+                                <p id="tb-category-error" class="hidden text-[10px] text-palette-watermelon pl-1 mt-1">Selecione uma categoria.</p>
                             </div>
-                            <div class="ui-field-group">
-                                <span class="ui-field-label">Nome do Item</span>
-                                <input type="text" id="tb-name" placeholder="Ex: Passagem, Almoço..." required class="ui-input">
+                            <div>
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Nome do item</label>
+                                <input type="text" id="tb-name" placeholder="Ex: Passagem, Almoço..." required class="ui-input !py-2 !text-xs">
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2">
-                            <div class="ui-field-group">
-                                <span class="ui-field-label">Valor Planejado</span>
-                                <input type="number" step="0.01" id="tb-planned" placeholder="0,00" required class="ui-input">
+                        <div id="tb-lodging-fields" class="hidden bg-palette-linen/60 border border-gray-200/50 rounded-2xl p-3 space-y-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Cidade da hospedagem</label>
+                                <input type="text" id="tb-lodging-city" placeholder="Ex: Paris, Lisboa..." class="ui-input !py-2 !text-xs !bg-white">
+                                <div id="tb-lodging-city-chips" class="flex flex-wrap gap-1.5 mt-1.5 hidden"></div>
                             </div>
-                            <div class="ui-field-group">
-                                <span class="ui-field-label">Moeda</span>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Noites (opcional)</label>
+                                    <input type="number" min="1" step="1" id="tb-lodging-nights" placeholder="Ex: 3" class="ui-input !py-2 !text-xs !bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Período (opcional)</label>
+                                    <input type="text" id="tb-lodging-period" placeholder="Ex: Dia 1 ao 4" class="ui-input !py-2 !text-xs !bg-white">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Valor planejado</label>
+                                <input type="number" step="0.01" id="tb-planned" placeholder="0,00" required class="ui-input !py-2 !text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Moeda</label>
                                 <div class="custom-select-container" data-id="tb-planned-currency">
                                     <div class="custom-select-trigger !py-2 !text-xs" tabindex="0">
                                         <span class="trigger-label">Moeda Local</span>
@@ -310,7 +373,7 @@
                         </button>
                     </form>
 
-                    <div id="travel-budget-items-list" class="space-y-4"></div>
+                    <div id="travel-budget-items-list" class="space-y-2.5"></div>
 
                     <!-- CAIXINHA EXPANSÍVEL COM GRÁFICO DE ROSCA -->
                     <div class="bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm">
@@ -325,6 +388,17 @@
                             </div>
                             <div id="travel-chart-legend" class="space-y-1.5 text-xs pt-2"></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- ================= ABA PLANEJAMENTO ================= -->
+                <div id="tsec-planejamento" class="hidden space-y-4">
+                    <div class="bg-white border border-gray-200/60 rounded-3xl p-6 shadow-sm text-center space-y-2">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-palette-sky/35 text-palette-sunrise flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-clipboard-list"></i>
+                        </div>
+                        <h3 class="text-sm font-black text-app-text">Planejamento</h3>
+                        <p class="text-xs text-app-subtext leading-relaxed">Espaço reservado para organizar o planejamento desta viagem.</p>
                     </div>
                 </div>
             </section>
@@ -448,38 +522,56 @@
                 <h3 class="text-lg font-black text-app-text">Editar Custo do Orçamento</h3>
                 <input type="hidden" id="modal-edit-b-id">
 
-                <div class="ui-field-group">
-                    <span class="ui-field-label">Nome do Item</span>
-                    <input type="text" id="modal-edit-b-name" class="ui-input">
+                <div>
+                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Nome do item</label>
+                    <input type="text" id="modal-edit-b-name" class="ui-input !py-2 !text-xs">
                 </div>
 
-                <div class="ui-field-group">
-                    <span class="ui-field-label">Categoria</span>
+                <div>
+                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Categoria</label>
                     <div class="custom-select-container" data-id="modal-edit-b-category">
                         <div class="custom-select-trigger !py-2 !text-xs" tabindex="0">
                             <span class="trigger-label" id="modal-edit-b-cat-label">Alimentação</span>
                             <i class="fa-solid fa-chevron-down text-palette-sunrise text-[8px]"></i>
                         </div>
                         <div class="custom-select-options">
-                            <div class="custom-option" data-value="Voo">Voo</div>
-                            <div class="custom-option" data-value="Transporte">Transporte</div>
-                            <div class="custom-option" data-value="Hospedagem">Hospedagem</div>
                             <div class="custom-option" data-value="Alimentação">Alimentação</div>
                             <div class="custom-option" data-value="Atividades">Atividades</div>
+                            <div class="custom-option" data-value="Hospedagem">Hospedagem</div>
                             <div class="custom-option" data-value="Outros">Outros</div>
+                            <div class="custom-option" data-value="Transporte">Transporte</div>
+                            <div class="custom-option" data-value="Voo">Voo</div>
                         </div>
                         <input type="hidden" id="modal-edit-b-category" value="Alimentação">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="ui-field-group">
-                        <span class="ui-field-label">Planejado (Moeda Local)</span>
-                        <input type="number" step="0.01" id="modal-edit-b-planned-loc" class="ui-input">
+                <div id="modal-edit-b-lodging-fields" class="hidden bg-palette-linen/60 border border-gray-200/50 rounded-2xl p-3 space-y-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Cidade da hospedagem</label>
+                        <input type="text" id="modal-edit-b-city" placeholder="Ex: Paris, Lisboa..." class="ui-input !py-2 !text-xs !bg-white">
+                        <div id="modal-edit-b-city-chips" class="flex flex-wrap gap-1.5 mt-1.5 hidden"></div>
                     </div>
-                    <div class="ui-field-group">
-                        <span class="ui-field-label">Realizado (Moeda Local)</span>
-                        <input type="number" step="0.01" id="modal-edit-b-realized-loc" class="ui-input">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Noites (opcional)</label>
+                            <input type="number" min="1" step="1" id="modal-edit-b-nights" placeholder="Ex: 3" class="ui-input !py-2 !text-xs !bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Período (opcional)</label>
+                            <input type="text" id="modal-edit-b-period" placeholder="Ex: Dia 1 ao 4" class="ui-input !py-2 !text-xs !bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Planejado (Local)</label>
+                        <input type="number" step="0.01" id="modal-edit-b-planned-loc" class="ui-input !py-2 !text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Realizado (Local)</label>
+                        <input type="number" step="0.01" id="modal-edit-b-realized-loc" class="ui-input !py-2 !text-xs">
                     </div>
                 </div>
 
@@ -748,6 +840,30 @@
             </button>
         </div>
 
+        <!-- MODAL: RESTAURAR BACKUP DO DESTINO -->
+        <div id="modal-import-backup" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4" onclick="closeImportBackupModal()">
+            <div class="bg-white border border-gray-200/60 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-xl" onclick="event.stopPropagation()">
+                <div class="text-center space-y-1">
+                    <div class="w-10 h-10 rounded-full bg-palette-sunrise/15 text-palette-sunrise flex items-center justify-center mx-auto mb-2">
+                        <i class="fa-solid fa-box-archive text-sm"></i>
+                    </div>
+                    <h3 class="text-base font-black text-app-text">Restaurar Backup</h3>
+                    <p id="import-backup-summary" class="text-xs text-app-subtext leading-relaxed"></p>
+                </div>
+                <div class="space-y-2">
+                    <button type="button" onclick="confirmImportBackup('replace')" class="w-full bg-palette-sunrise text-white font-black py-2.5 rounded-2xl text-xs cursor-pointer shadow-sm hover:opacity-90 transition">
+                        Substituir este destino
+                    </button>
+                    <button type="button" onclick="confirmImportBackup('new')" class="w-full bg-palette-linen text-app-text font-bold py-2.5 rounded-2xl text-xs cursor-pointer hover:bg-gray-200/70 transition">
+                        Importar como novo destino
+                    </button>
+                    <button type="button" onclick="closeImportBackupModal()" class="w-full text-app-subtext hover:text-app-text font-semibold py-2 rounded-2xl text-xs cursor-pointer transition">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <script>
@@ -780,9 +896,17 @@
                         option.classList.add('selected');
                         
                         const val = option.getAttribute('data-value');
-                        newTrigger.querySelector('.trigger-label').innerText = option.innerText;
+                        const triggerLabel = option.getAttribute('data-trigger-label') || option.innerText;
+                        newTrigger.querySelector('.trigger-label').innerText = triggerLabel;
                         if (hiddenInput) hiddenInput.value = val;
                         container.classList.remove('open');
+                        if (hiddenInputId === 'travel-currency-code') {
+                            applySelectedCurrency(val, true);
+                        } else if (hiddenInputId === 'tb-category') {
+                            toggleBudgetLodgingFields('add', val);
+                        } else if (hiddenInputId === 'modal-edit-b-category') {
+                            toggleBudgetLodgingFields('edit', val);
+                        }
                     };
                 });
             });
@@ -896,9 +1020,179 @@
                     closeEditTravelDayModal();
                 } else if (!document.getElementById('modal-edit-day-city').classList.contains('hidden')) {
                     closeEditDayCityModal();
+                } else if (!document.getElementById('modal-import-backup').classList.contains('hidden')) {
+                    closeImportBackupModal();
                 }
             }
         });
+
+        /* BACKUP E RESTAURAÇÃO POR DESTINO (JSON) */
+        const BACKUP_FORMAT = 'minhas-viagens-backup';
+        const BACKUP_MAX_BYTES = 20 * 1024 * 1024;
+        let pendingBackupTravel = null;
+        let backupStatusTimer = null;
+
+        function setTravelBackupStatus(text, isError = false, autoHideMs = 4500) {
+            const el = document.getElementById('travel-backup-status');
+            if (!el) return;
+            if (backupStatusTimer) {
+                clearTimeout(backupStatusTimer);
+                backupStatusTimer = null;
+            }
+            if (!text) {
+                el.textContent = '';
+                el.classList.add('hidden');
+                return;
+            }
+            el.textContent = text;
+            el.classList.remove('hidden');
+            el.classList.toggle('text-palette-watermelon', isError);
+            el.classList.toggle('text-app-subtext', !isError);
+            if (autoHideMs > 0) {
+                backupStatusTimer = setTimeout(() => {
+                    el.classList.add('hidden');
+                }, autoHideMs);
+            }
+        }
+
+        function sanitizeBackupImageUrl(url) {
+            if (typeof url !== 'string') return '';
+            const trimmed = url.trim();
+            if (!trimmed) return '';
+            if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed;
+            return '';
+        }
+
+        function slugifyBackupName(name) {
+            return String(name || 'viagem')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 40) || 'viagem';
+        }
+
+        async function exportCurrentTravelBackup() {
+            if (!currentTravelId) return;
+            try {
+                const t = await db.travels.get(currentTravelId);
+                if (!t) return;
+
+                const travelCopy = JSON.parse(JSON.stringify(t));
+                delete travelCopy.id;
+
+                const payload = {
+                    format: BACKUP_FORMAT,
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    travel: travelCopy
+                };
+
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const now = new Date();
+                const dateStamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const fileName = `backup-${slugifyBackupName(t.country)}-${dateStamp}.json`;
+
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                setTravelBackupStatus('Backup baixado com sucesso.');
+            } catch {
+                setTravelBackupStatus('Não foi possível gerar o backup.', true);
+            }
+        }
+
+        function triggerImportTravelBackup() {
+            const input = document.getElementById('travel-backup-file-input');
+            if (!input) return;
+            input.value = '';
+            input.click();
+        }
+
+        async function handleTravelBackupFileSelected(event) {
+            const file = event.target?.files?.[0];
+            if (!file) return;
+
+            if (file.size > BACKUP_MAX_BYTES) {
+                setTravelBackupStatus('Arquivo muito grande (limite de 20 MB).', true);
+                return;
+            }
+
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+
+                const rawTravel = parsed.format === BACKUP_FORMAT ? parsed.travel : parsed;
+                if (!rawTravel || typeof rawTravel !== 'object' || typeof rawTravel.country !== 'string' || !rawTravel.country.trim()) {
+                    throw new Error('invalid');
+                }
+
+                const cleanTravel = {
+                    ...rawTravel,
+                    country: rawTravel.country.trim(),
+                    imageUrl: sanitizeBackupImageUrl(rawTravel.imageUrl),
+                    days: Array.isArray(rawTravel.days) ? rawTravel.days : [],
+                    budgetItems: Array.isArray(rawTravel.budgetItems) ? rawTravel.budgetItems : []
+                };
+                delete cleanTravel.id;
+
+                pendingBackupTravel = cleanTravel;
+
+                const daysLen = cleanTravel.days.length;
+                const budgetLen = cleanTravel.budgetItems.length;
+                let dateInfo = '';
+                if (parsed.exportedAt && !Number.isNaN(Date.parse(parsed.exportedAt))) {
+                    const d = new Date(parsed.exportedAt);
+                    dateInfo = ` • salvo em ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
+                }
+
+                const summaryEl = document.getElementById('import-backup-summary');
+                if (summaryEl) {
+                    summaryEl.textContent = `"${cleanTravel.country}" • ${daysLen} ${daysLen === 1 ? 'dia' : 'dias'} • ${budgetLen} ${budgetLen === 1 ? 'custo' : 'custos'}${dateInfo}`;
+                }
+
+                document.getElementById('modal-import-backup').classList.remove('hidden');
+            } catch {
+                pendingBackupTravel = null;
+                setTravelBackupStatus('Arquivo de backup inválido.', true);
+            }
+        }
+
+        function closeImportBackupModal() {
+            pendingBackupTravel = null;
+            document.getElementById('modal-import-backup').classList.add('hidden');
+        }
+
+        async function confirmImportBackup(mode) {
+            if (!pendingBackupTravel) {
+                closeImportBackupModal();
+                return;
+            }
+            const dataToSave = pendingBackupTravel;
+            closeImportBackupModal();
+
+            try {
+                if (mode === 'replace' && currentTravelId) {
+                    await db.travels.put({ ...dataToSave, id: currentTravelId });
+                    await openTravelDetails(currentTravelId);
+                    setTravelBackupStatus('Destino restaurado com sucesso.');
+                } else {
+                    const newId = await db.travels.add({ ...dataToSave });
+                    await openTravelDetails(newId);
+                    setTravelBackupStatus('Importado como novo destino.');
+                }
+            } catch {
+                setTravelBackupStatus('Erro ao restaurar o backup.', true);
+            }
+        }
 
         function deleteTravel(id) {
             openConfirmDeleteModal({
@@ -912,7 +1206,7 @@
         }
 
         function setTravelTab(tab) {
-            ['orcamento', 'itinerario'].forEach(t => {
+            ['itinerario', 'orcamento', 'planejamento'].forEach(t => {
                 const btn = document.getElementById(`ttab-${t}`);
                 const sec = document.getElementById(`tsec-${t}`);
                 if(t === tab) {
@@ -940,11 +1234,268 @@
             renderTravelBudget();
         }
 
+        const CURRENCY_LIST = [
+            { code: 'USD', symbol: 'US$', name: 'Dólar Americano' },
+            { code: 'EUR', symbol: '€', name: 'Euro' },
+            { code: 'GBP', symbol: '£', name: 'Libra Esterlina' },
+            { code: 'JPY', symbol: '¥', name: 'Iene Japonês' },
+            { code: 'ARS', symbol: 'ARS', name: 'Peso Argentino' },
+            { code: 'CLP', symbol: 'CLP', name: 'Peso Chileno' },
+            { code: 'UYU', symbol: 'UYU', name: 'Peso Uruguaio' },
+            { code: 'COP', symbol: 'COP', name: 'Peso Colombiano' },
+            { code: 'PEN', symbol: 'S/', name: 'Sol Peruano' },
+            { code: 'MXN', symbol: 'MX$', name: 'Peso Mexicano' },
+            { code: 'CAD', symbol: 'CA$', name: 'Dólar Canadense' },
+            { code: 'AUD', symbol: 'AU$', name: 'Dólar Australiano' },
+            { code: 'CHF', symbol: 'CHF', name: 'Franco Suíço' },
+            { code: 'KRW', symbol: '₩', name: 'Won Sul-Coreano' },
+            { code: 'CNY', symbol: 'CN¥', name: 'Yuan Chinês' },
+            { code: 'THB', symbol: '฿', name: 'Baht Tailandês' }
+        ];
+        const CURRENCY_OPTIONS = Object.fromEntries(CURRENCY_LIST.map(c => [c.code, c]));
+        const CURRENCY_CACHE_KEY = 'exchange_rate_cache_v1';
+        const CURRENCY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+        let currencyRequestSeq = 0;
+
+        function inferCurrencyCodeFromSymbol(symbol) {
+            const raw = (symbol || '').trim();
+            if (!raw) return 'USD';
+            const upper = raw.toUpperCase();
+            if (CURRENCY_OPTIONS[upper]) return upper;
+            const bySymbol = CURRENCY_LIST.find(c => c.symbol.toUpperCase() === upper);
+            if (bySymbol) return bySymbol.code;
+            if (upper === '$') return 'USD';
+            if (upper === 'R$') return 'BRL';
+            return 'USD';
+        }
+
+        function formatIsoDateToBR(isoDate) {
+            if (!isoDate || typeof isoDate !== 'string') return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            const [y, m, d] = parts;
+            return `${d}/${m}/${y.slice(-2)}`;
+        }
+
+        function renderCurrencyDropdownOptions() {
+            const container = document.getElementById('travel-currency-options');
+            if (!container) return;
+            container.innerHTML = CURRENCY_LIST.map(c => {
+                const triggerLabel = `${c.symbol} • ${c.code}`;
+                return `<div class="custom-option text-xs" data-value="${c.code}" data-trigger-label="${triggerLabel}">${c.symbol} • ${c.name} (${c.code})</div>`;
+            }).join('');
+        }
+
+        function syncCurrencyDropdownUI(code, customSymbol) {
+            const info = CURRENCY_OPTIONS[code];
+            const symbol = customSymbol || (info ? info.symbol : 'US$');
+            const codeInput = document.getElementById('travel-currency-code');
+            const symbolInput = document.getElementById('travel-currency-symbol');
+            const labelEl = document.getElementById('travel-currency-code-label');
+            const optionsContainer = document.getElementById('travel-currency-options');
+
+            if (codeInput) codeInput.value = info ? info.code : code;
+            if (symbolInput) symbolInput.value = symbol;
+            if (labelEl) labelEl.innerText = info ? `${info.symbol} • ${info.code}` : symbol;
+
+            if (optionsContainer) {
+                optionsContainer.querySelectorAll('.custom-option').forEach(opt => {
+                    opt.classList.toggle('selected', opt.getAttribute('data-value') === code);
+                });
+            }
+        }
+
+        function setCurrencyStatus(text, isError = false) {
+            const el = document.getElementById('travel-currency-status');
+            if (!el) return;
+            if (!text) {
+                el.innerText = '';
+                el.classList.add('hidden');
+                return;
+            }
+            el.innerText = text;
+            el.classList.remove('hidden');
+            el.classList.toggle('text-palette-watermelon', isError);
+            el.classList.toggle('text-app-subtext', !isError);
+        }
+
+        function setCurrencyLoading(isLoading) {
+            const icon = document.getElementById('icon-refresh-currency-rate');
+            const btn = document.getElementById('btn-refresh-currency-rate');
+            if (icon) icon.classList.toggle('fa-spin', isLoading);
+            if (btn) btn.disabled = isLoading;
+        }
+
+        function getCachedExchangeRate(code) {
+            try {
+                const cache = JSON.parse(localStorage.getItem(CURRENCY_CACHE_KEY) || '{}');
+                const entry = cache[code];
+                if (!entry || !Number.isFinite(entry.rate) || entry.rate <= 0) return null;
+                return entry;
+            } catch {
+                return null;
+            }
+        }
+
+        function setCachedExchangeRate(code, entry) {
+            try {
+                const cache = JSON.parse(localStorage.getItem(CURRENCY_CACHE_KEY) || '{}');
+                cache[code] = entry;
+                localStorage.setItem(CURRENCY_CACHE_KEY, JSON.stringify(cache));
+            } catch {
+                // Ignore storage quota/availability issues
+            }
+        }
+
+        async function fetchExchangeRateToBRL(code) {
+            if (code === 'BRL') {
+                return { rate: 1, date: new Date().toISOString().slice(0, 10), source: 'Fixo' };
+            }
+
+            // 1. Primary: Frankfurter (ultra-light daily ECB rates, no API key)
+            try {
+                const res = await fetch(`https://api.frankfurter.app/latest?from=${encodeURIComponent(code)}&to=BRL`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const rate = Number(data?.rates?.BRL);
+                    if (Number.isFinite(rate) && rate > 0) {
+                        return {
+                            rate: Number(rate.toFixed(4)),
+                            date: data.date || new Date().toISOString().slice(0, 10),
+                            source: 'Frankfurter'
+                        };
+                    }
+                }
+            } catch {
+                // Fallback below
+            }
+
+            // 2. Fallback: Open ExchangeRate-API (covers currencies not listed by ECB, e.g. ARS, CLP, UYU, COP, PEN)
+            const res = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(code)}`);
+            if (!res.ok) throw new Error('Falha ao consultar cotação');
+            const data = await res.json();
+            const rate = Number(data?.rates?.BRL);
+            if (!Number.isFinite(rate) || rate <= 0) throw new Error('Cotação indisponível');
+            let isoDate = new Date().toISOString().slice(0, 10);
+            if (data.time_last_update_unix) {
+                const d = new Date(data.time_last_update_unix * 1000);
+                isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+            return {
+                rate: Number(rate.toFixed(4)),
+                date: isoDate,
+                source: 'ExchangeRate-API'
+            };
+        }
+
+        async function applySelectedCurrency(code, forceRefresh = false) {
+            if (!currentTravelId) return;
+            const info = CURRENCY_OPTIONS[code];
+            if (!info) return;
+
+            const travelIdAtStart = currentTravelId;
+            const reqId = ++currencyRequestSeq;
+            const rateInput = document.getElementById('travel-currency-rate');
+            const cached = getCachedExchangeRate(code);
+            const now = Date.now();
+            const cacheIsFresh = cached && (now - (cached.fetchedAt || 0) < CURRENCY_CACHE_TTL_MS);
+
+            syncCurrencyDropdownUI(code, info.symbol);
+
+            if (!forceRefresh && cacheIsFresh) {
+                if (rateInput) rateInput.value = cached.rate;
+                await db.travels.update(travelIdAtStart, {
+                    currencyCode: code,
+                    currencySymbol: info.symbol,
+                    currencyRate: cached.rate,
+                    currencyRateDate: cached.date,
+                    currencyRateFetchedAt: cached.fetchedAt,
+                    currencyRateSource: cached.source,
+                    currencyRateManual: false
+                });
+                const dateLabel = formatIsoDateToBR(cached.date);
+                setCurrencyStatus(`Cotação diária atualizada (${dateLabel})`);
+                renderTravelBudget();
+                return;
+            }
+
+            setCurrencyLoading(true);
+            setCurrencyStatus(`Buscando cotação de ${info.code} para BRL...`);
+
+            try {
+                const result = await fetchExchangeRateToBRL(code);
+                if (reqId !== currencyRequestSeq || currentTravelId !== travelIdAtStart) return;
+
+                const fetchedAt = Date.now();
+                setCachedExchangeRate(code, { ...result, fetchedAt });
+
+                if (rateInput) rateInput.value = result.rate;
+                await db.travels.update(travelIdAtStart, {
+                    currencyCode: code,
+                    currencySymbol: info.symbol,
+                    currencyRate: result.rate,
+                    currencyRateDate: result.date,
+                    currencyRateFetchedAt: fetchedAt,
+                    currencyRateSource: result.source,
+                    currencyRateManual: false
+                });
+
+                const dateLabel = formatIsoDateToBR(result.date);
+                setCurrencyStatus(`Cotação automática (${dateLabel}) • 1 ${code} = R$ ${result.rate.toFixed(4).replace('.', ',')}`);
+                renderTravelBudget();
+            } catch {
+                if (reqId !== currencyRequestSeq || currentTravelId !== travelIdAtStart) return;
+
+                if (cached) {
+                    if (rateInput) rateInput.value = cached.rate;
+                    await db.travels.update(travelIdAtStart, {
+                        currencyCode: code,
+                        currencySymbol: info.symbol,
+                        currencyRate: cached.rate,
+                        currencyRateDate: cached.date,
+                        currencyRateFetchedAt: cached.fetchedAt,
+                        currencyRateSource: cached.source,
+                        currencyRateManual: false
+                    });
+                    const dateLabel = formatIsoDateToBR(cached.date);
+                    setCurrencyStatus(`Sem conexão • usando última cotação salva (${dateLabel})`, true);
+                    renderTravelBudget();
+                } else {
+                    const fallbackRate = parseFloat(rateInput?.value);
+                    const validRate = Number.isFinite(fallbackRate) && fallbackRate > 0 ? fallbackRate : 1.0;
+                    await db.travels.update(travelIdAtStart, {
+                        currencyCode: code,
+                        currencySymbol: info.symbol,
+                        currencyRate: validRate
+                    });
+                    setCurrencyStatus('Não foi possível buscar a cotação agora. Digite manualmente.', true);
+                    renderTravelBudget();
+                }
+            } finally {
+                if (reqId === currencyRequestSeq) setCurrencyLoading(false);
+            }
+        }
+
+        async function refreshTravelExchangeRate(forceRefresh = true) {
+            const code = document.getElementById('travel-currency-code')?.value || 'USD';
+            await applySelectedCurrency(code, forceRefresh);
+        }
+
         async function saveTravelBudgetSettings() {
             if(!currentTravelId) return;
-            const symbol = document.getElementById('travel-currency-symbol').value || 'US$';
-            const rate = parseFloat(document.getElementById('travel-currency-rate').value) || 1.0;
-            await db.travels.update(currentTravelId, { currencySymbol: symbol, currencyRate: rate });
+            const code = document.getElementById('travel-currency-code')?.value || 'USD';
+            const symbol = document.getElementById('travel-currency-symbol')?.value || 'US$';
+            const rateInput = document.getElementById('travel-currency-rate');
+            const parsed = parseFloat(rateInput.value);
+            const rate = Number.isFinite(parsed) && parsed > 0 ? parsed : 1.0;
+            rateInput.value = rate;
+            await db.travels.update(currentTravelId, {
+                currencyCode: code,
+                currencySymbol: symbol,
+                currencyRate: rate,
+                currencyRateManual: true
+            });
+            setCurrencyStatus('Cotação ajustada manualmente');
             renderTravelBudget();
         }
 
@@ -964,8 +1515,18 @@
             if(!t) return;
 
             document.getElementById('travel-country-title').innerText = t.country;
-            document.getElementById('travel-currency-symbol').value = t.currencySymbol || 'US$';
+            const inferredCode = t.currencyCode || inferCurrencyCodeFromSymbol(t.currencySymbol);
+            const effectiveSymbol = t.currencySymbol || CURRENCY_OPTIONS[inferredCode]?.symbol || 'US$';
+            syncCurrencyDropdownUI(inferredCode, effectiveSymbol);
             document.getElementById('travel-currency-rate').value = t.currencyRate || 5.00;
+
+            if (t.currencyRateManual) {
+                setCurrencyStatus('Cotação ajustada manualmente');
+            } else if (t.currencyRateDate) {
+                setCurrencyStatus(`Cotação automática (${formatIsoDateToBR(t.currencyRateDate)})`);
+            } else {
+                setCurrencyStatus('');
+            }
 
             updateBudgetDayOptions(t.days ? t.days.length : 0);
 
@@ -976,6 +1537,12 @@
             setTravelTab('itinerario');
             renderTravelDays();
             renderTravelBudget();
+
+            // Silently refresh daily rate if not manually overridden and missing/stale (> 24h)
+            const isStale = !t.currencyRateFetchedAt || (Date.now() - t.currencyRateFetchedAt > CURRENCY_CACHE_TTL_MS);
+            if (!t.currencyRateManual && CURRENCY_OPTIONS[inferredCode] && isStale) {
+                applySelectedCurrency(inferredCode, false);
+            }
         }
 
         function closeTravelDetails() {
@@ -1004,32 +1571,124 @@
             const country = document.getElementById('modal-edit-country').value.trim();
             const imgUrl = document.getElementById('modal-edit-image').value.trim();
             const symbol = document.getElementById('modal-edit-symbol').value.trim() || 'US$';
-            const rate = parseFloat(document.getElementById('modal-edit-rate').value) || 1.0;
+            const parsedRate = parseFloat(document.getElementById('modal-edit-rate').value);
+            const rate = Number.isFinite(parsedRate) && parsedRate > 0 ? parsedRate : 1.0;
 
             if(!country) return alert("Digite o nome do destino.");
 
+            const code = inferCurrencyCodeFromSymbol(symbol);
             await db.travels.update(currentTravelId, {
-                country, imageUrl: imgUrl, currencySymbol: symbol, currencyRate: rate
+                country, imageUrl: imgUrl, currencyCode: code, currencySymbol: symbol, currencyRate: rate, currencyRateManual: true
             });
 
             document.getElementById('travel-country-title').innerText = country;
-            document.getElementById('travel-currency-symbol').value = symbol;
+            syncCurrencyDropdownUI(code, symbol);
             document.getElementById('travel-currency-rate').value = rate;
+            setCurrencyStatus('Cotação ajustada manualmente');
 
             closeEditTravelHeaderModal();
             renderTravelBudget();
         }
 
         // ================= ORÇAMENTO =================
+        function escapeBudgetHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getTripCitySuggestions(travel) {
+            const seen = new Set();
+            const cities = [];
+            const addCity = (raw) => {
+                const name = (raw || '').trim();
+                if (!name) return;
+                const key = name.toLowerCase();
+                if (seen.has(key)) return;
+                seen.add(key);
+                cities.push(name);
+            };
+            (travel?.days || []).forEach(d => addCity(d.city));
+            (travel?.budgetItems || []).forEach(i => {
+                if (i.category === 'Hospedagem') addCity(i.city);
+            });
+            return cities;
+        }
+
+        function selectLodgingCityChip(btn, inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.value = btn.getAttribute('data-city') || '';
+            input.focus();
+        }
+
+        function renderLodgingCityChips(containerId, inputId, travel) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const cities = getTripCitySuggestions(travel);
+            if (cities.length === 0) {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+                return;
+            }
+            container.innerHTML = cities.map(city => {
+                const safe = escapeBudgetHtml(city);
+                return `<button type="button" data-city="${safe}" onclick="selectLodgingCityChip(this, '${inputId}')" class="px-2.5 py-1 rounded-full bg-white border border-gray-200/70 text-[10px] font-semibold text-app-subtext hover:border-palette-sunrise hover:text-palette-sunrise transition cursor-pointer">${safe}</button>`;
+            }).join('');
+            container.classList.remove('hidden');
+        }
+
+        async function toggleBudgetLodgingFields(mode, category) {
+            const isLodging = category === 'Hospedagem';
+            if (mode === 'add') {
+                if (category) {
+                    const errEl = document.getElementById('tb-category-error');
+                    const trigEl = document.querySelector('.custom-select-container[data-id="tb-category"] .custom-select-trigger');
+                    if (errEl) errEl.classList.add('hidden');
+                    if (trigEl) trigEl.classList.remove('!border-palette-watermelon');
+                }
+                const dayWrap = document.getElementById('tb-day-wrapper');
+                const lodgingWrap = document.getElementById('tb-lodging-fields');
+                if (dayWrap) dayWrap.classList.toggle('hidden', isLodging);
+                if (lodgingWrap) lodgingWrap.classList.toggle('hidden', !isLodging);
+                if (isLodging && currentTravelId) {
+                    const t = await db.travels.get(currentTravelId);
+                    renderLodgingCityChips('tb-lodging-city-chips', 'tb-lodging-city', t);
+                }
+            } else {
+                const lodgingWrap = document.getElementById('modal-edit-b-lodging-fields');
+                if (lodgingWrap) lodgingWrap.classList.toggle('hidden', !isLodging);
+                if (isLodging && currentTravelId) {
+                    const t = await db.travels.get(currentTravelId);
+                    renderLodgingCityChips('modal-edit-b-city-chips', 'modal-edit-b-city', t);
+                }
+            }
+        }
+
         async function addTravelBudgetItem(e) {
             e.preventDefault();
             if(!currentTravelId) return;
 
+            const category = document.getElementById('tb-category').value;
+            if (!category) {
+                const errEl = document.getElementById('tb-category-error');
+                const trigEl = document.querySelector('.custom-select-container[data-id="tb-category"] .custom-select-trigger');
+                if (errEl) errEl.classList.remove('hidden');
+                if (trigEl) {
+                    trigEl.classList.add('!border-palette-watermelon');
+                    trigEl.focus();
+                }
+                return;
+            }
+
             const t = await db.travels.get(currentTravelId);
             const rate = t.currencyRate || 1.0;
 
-            const dayAssigned = parseInt(document.getElementById('tb-day').value) || 0;
-            const category = document.getElementById('tb-category').value;
+            const isLodging = category === 'Hospedagem';
+            const dayAssigned = isLodging ? 0 : (parseInt(document.getElementById('tb-day').value) || 0);
             const name = document.getElementById('tb-name').value.trim();
             const rawPlanned = parseFloat(document.getElementById('tb-planned').value) || 0;
             const plannedCurr = document.getElementById('tb-planned-currency').value;
@@ -1037,12 +1696,43 @@
             let plannedBRL = rawPlanned;
             if (plannedCurr === 'LOC') plannedBRL = rawPlanned * rate;
 
+            const newItem = {
+                id: Date.now(),
+                day: dayAssigned,
+                category,
+                name,
+                planned: plannedBRL,
+                realized: 0
+            };
+
+            if (isLodging) {
+                const city = (document.getElementById('tb-lodging-city')?.value || '').trim();
+                const nightsRaw = parseInt(document.getElementById('tb-lodging-nights')?.value, 10);
+                const period = (document.getElementById('tb-lodging-period')?.value || '').trim();
+                if (city) newItem.city = city;
+                if (Number.isFinite(nightsRaw) && nightsRaw > 0) newItem.nights = nightsRaw;
+                if (period) newItem.period = period;
+            }
+
             const items = t.budgetItems || [];
-            items.push({ id: Date.now(), day: dayAssigned, category, name, planned: plannedBRL, realized: 0 });
+            items.push(newItem);
             await db.travels.update(currentTravelId, { budgetItems: items });
 
             document.getElementById('tb-name').value = '';
             document.getElementById('tb-planned').value = '';
+            document.getElementById('tb-category').value = '';
+            const catLabel = document.getElementById('tb-category-label');
+            if (catLabel) catLabel.textContent = '\u00A0';
+            document.querySelectorAll('.custom-select-container[data-id="tb-category"] .custom-option').forEach(o => o.classList.remove('selected'));
+            if (isLodging) {
+                const cityEl = document.getElementById('tb-lodging-city');
+                const nightsEl = document.getElementById('tb-lodging-nights');
+                const periodEl = document.getElementById('tb-lodging-period');
+                if (cityEl) cityEl.value = '';
+                if (nightsEl) nightsEl.value = '';
+                if (periodEl) periodEl.value = '';
+                toggleBudgetLodgingFields('add', '');
+            }
             renderTravelBudget();
         }
 
@@ -1054,12 +1744,25 @@
             if (!item) return;
 
             const rate = t.currencyRate || 1.0;
+            const cat = item.category || 'Alimentação';
 
             document.getElementById('modal-edit-b-id').value = item.id;
             document.getElementById('modal-edit-b-name').value = item.name;
             
-            document.getElementById('modal-edit-b-category').value = item.category || 'Alimentação';
-            document.getElementById('modal-edit-b-cat-label').innerText = item.category || 'Alimentação';
+            document.getElementById('modal-edit-b-category').value = cat;
+            document.getElementById('modal-edit-b-cat-label').innerText = cat;
+            const editCatContainer = document.querySelector('.custom-select-container[data-id="modal-edit-b-category"]');
+            if (editCatContainer) {
+                editCatContainer.querySelectorAll('.custom-option').forEach(opt => {
+                    opt.classList.toggle('selected', opt.getAttribute('data-value') === cat);
+                });
+            }
+
+            document.getElementById('modal-edit-b-city').value = item.city || '';
+            document.getElementById('modal-edit-b-nights').value = item.nights || '';
+            document.getElementById('modal-edit-b-period').value = item.period || '';
+            renderLodgingCityChips('modal-edit-b-city-chips', 'modal-edit-b-city', t);
+            document.getElementById('modal-edit-b-lodging-fields').classList.toggle('hidden', cat !== 'Hospedagem');
 
             document.getElementById('modal-edit-b-planned-loc').value = (item.planned / rate).toFixed(2);
             document.getElementById('modal-edit-b-realized-loc').value = ((item.realized || 0) / rate).toFixed(2);
@@ -1090,6 +1793,19 @@
                 item.category = category;
                 item.planned = plannedLoc * rate;
                 item.realized = realizedLoc * rate;
+                if (category === 'Hospedagem') {
+                    item.day = 0;
+                    const city = (document.getElementById('modal-edit-b-city')?.value || '').trim();
+                    const nightsRaw = parseInt(document.getElementById('modal-edit-b-nights')?.value, 10);
+                    const period = (document.getElementById('modal-edit-b-period')?.value || '').trim();
+                    if (city) item.city = city; else delete item.city;
+                    if (Number.isFinite(nightsRaw) && nightsRaw > 0) item.nights = nightsRaw; else delete item.nights;
+                    if (period) item.period = period; else delete item.period;
+                } else {
+                    delete item.city;
+                    delete item.nights;
+                    delete item.period;
+                }
                 await db.travels.update(currentTravelId, { budgetItems: items });
             }
 
@@ -1110,6 +1826,115 @@
             });
         }
 
+        function buildBudgetItemCardHtml(i, formatVal, options = {}) {
+            const safeName = escapeBudgetHtml(i.name);
+            const safeCategory = escapeBudgetHtml(i.category || 'Outros');
+            const bgClass = options.cardBg || 'bg-palette-linen/60';
+            let metaLine = safeCategory;
+
+            if (options.isLodging) {
+                const parts = [];
+                if (i.period) parts.push(escapeBudgetHtml(i.period));
+                if (i.nights > 0) {
+                    const nightLabel = i.nights === 1 ? '1 noite' : `${i.nights} noites`;
+                    const perNight = formatVal((i.planned || 0) / i.nights);
+                    parts.push(`${nightLabel} • ${perNight}/noite`);
+                }
+                metaLine = parts.length > 0 ? parts.join(' • ') : 'Hospedagem';
+            }
+
+            return `
+                <div class="${bgClass} p-2.5 rounded-2xl border border-gray-200/40 flex justify-between items-center text-xs gap-2">
+                    <div class="min-w-0">
+                        <span class="font-bold text-app-text block truncate">${safeName}</span>
+                        <span class="text-[10px] text-app-subtext block truncate">${metaLine}</span>
+                    </div>
+                    <div class="text-right flex items-center gap-2 shrink-0">
+                        <div>
+                            <span class="font-bold text-app-text block">${formatVal(i.planned)}</span>
+                            <span class="text-[10px] text-palette-berry font-semibold cursor-pointer hover:underline" onclick="openEditBudgetItemModal(${i.id})">Realizado: ${formatVal(i.realized || 0)}</span>
+                        </div>
+                        <div class="flex flex-col gap-1 ml-1">
+                            <button onclick="openEditBudgetItemModal(${i.id})" class="text-palette-sunrise p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteTravelBudgetItem(${i.id})" class="text-palette-watermelon p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildLodgingSectionHtml(lodgingItems, formatVal) {
+            let totalPlanned = 0;
+            let totalRealized = 0;
+            const groupsMap = new Map();
+
+            lodgingItems.forEach(i => {
+                totalPlanned += (i.planned || 0);
+                totalRealized += (i.realized || 0);
+                const rawCity = (i.city || '').trim();
+                const key = rawCity ? rawCity.toLowerCase() : '__sem_cidade__';
+                if (!groupsMap.has(key)) {
+                    groupsMap.set(key, {
+                        label: rawCity || 'Sem cidade definida',
+                        hasCity: Boolean(rawCity),
+                        items: [],
+                        planned: 0,
+                        realized: 0,
+                        nights: 0
+                    });
+                }
+                const g = groupsMap.get(key);
+                g.items.push(i);
+                g.planned += (i.planned || 0);
+                g.realized += (i.realized || 0);
+                if (i.nights > 0) g.nights += Number(i.nights);
+            });
+
+            let html = `
+                <div class="bg-white border border-gray-200/60 rounded-3xl p-3.5 shadow-sm space-y-2.5">
+                    <div class="border-b border-gray-100 pb-1.5 flex justify-between items-end">
+                        <h4 class="font-black text-xs text-palette-sunrise uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-bed text-[11px]"></i> Hospedagens
+                        </h4>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-app-text block">Plan: ${formatVal(totalPlanned)}</span>
+                            <span class="text-[10px] text-palette-berry font-semibold">Real: ${formatVal(totalRealized)}</span>
+                        </div>
+                    </div>
+            `;
+
+            groupsMap.forEach(g => {
+                const safeCity = escapeBudgetHtml(g.label);
+                const nightSummary = g.nights > 0
+                    ? `${g.nights === 1 ? '1 noite' : `${g.nights} noites`} • ${formatVal(g.planned / g.nights)}/noite`
+                    : `${g.items.length === 1 ? '1 reserva' : `${g.items.length} reservas`}`;
+
+                html += `
+                    <div class="bg-palette-linen/60 border border-gray-200/40 rounded-2xl p-2.5 space-y-2">
+                        <div class="flex justify-between items-center px-1 gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-bold text-app-text flex items-center gap-1.5 truncate">
+                                    <i class="fa-solid fa-location-dot text-[10px] ${g.hasCity ? 'text-palette-sunrise' : 'text-app-subtext/60'}"></i>
+                                    <span class="truncate">${safeCity}</span>
+                                </p>
+                                <p class="text-[9px] text-app-subtext pl-3.5">${nightSummary}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="text-[11px] font-bold text-app-text block">${formatVal(g.planned)}</span>
+                                ${g.realized > 0 ? `<span class="text-[9px] text-palette-berry font-semibold block">Real: ${formatVal(g.realized)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            ${g.items.map(i => buildBudgetItemCardHtml(i, formatVal, { isLodging: true, cardBg: 'bg-white' })).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            return html;
+        }
+
         async function renderTravelBudget() {
             if(!currentTravelId) return;
             const t = await db.travels.get(currentTravelId);
@@ -1120,10 +1945,14 @@
 
             let totalPlannedBRL = 0;
             let totalRealizedBRL = 0;
+            let totalPlannedWithoutFlightsBRL = 0;
 
             items.forEach(i => {
                 totalPlannedBRL += (i.planned || 0);
                 totalRealizedBRL += (i.realized || 0);
+                if (i.category !== 'Voo') {
+                    totalPlannedWithoutFlightsBRL += (i.planned || 0);
+                }
             });
 
             const formatVal = (valBRL) => {
@@ -1137,59 +1966,56 @@
 
             const summaryBox = document.getElementById('budget-daily-summary');
             if (daysCount > 0) {
-                document.getElementById('budget-days-count').innerText = `${daysCount} dia(s) no roteiro`;
-                document.getElementById('budget-daily-planned').innerHTML = `${formatVal(totalPlannedBRL / daysCount)} <span class="text-[9px] font-normal text-app-subtext">/ plan. diário</span>`;
+                document.getElementById('budget-daily-planned').innerHTML = `${formatVal(totalPlannedWithoutFlightsBRL / daysCount)} <span class="text-[9px] font-normal text-app-subtext">/ plan. diário</span>`;
                 summaryBox.classList.remove('hidden');
             } else {
                 summaryBox.classList.add('hidden');
             }
 
+            if (document.getElementById('tb-category')?.value === 'Hospedagem') {
+                renderLodgingCityChips('tb-lodging-city-chips', 'tb-lodging-city', t);
+            }
+
             const listContainer = document.getElementById('travel-budget-items-list');
             listContainer.innerHTML = '';
 
-            for(let d = 0; d <= daysCount; d++) {
-                const dayItems = items.filter(i => (i.day || 0) === d);
-                if(dayItems.length === 0) continue;
+            const lodgingItems = items.filter(i => i.category === 'Hospedagem');
+
+            const renderDayBlock = (d) => {
+                const dayItems = items.filter(i => (i.day || 0) === d && i.category !== 'Hospedagem');
+                if(dayItems.length === 0) return;
 
                 let dayTotal = 0; let dayRealized = 0;
-                dayItems.forEach(i => { dayTotal += i.planned; dayRealized += (i.realized || 0); });
+                dayItems.forEach(i => { dayTotal += (i.planned || 0); dayRealized += (i.realized || 0); });
 
                 const title = d === 0 ? "Custos Gerais / Fixos" : `Dia ${d}`;
                 
                 let htmlBlock = `
-                    <div class="bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm space-y-3">
-                        <div class="border-b border-gray-100 pb-2 flex justify-between items-end">
+                    <div class="bg-white border border-gray-200/60 rounded-3xl p-3.5 shadow-sm space-y-2">
+                        <div class="border-b border-gray-100 pb-1.5 flex justify-between items-end">
                             <h4 class="font-black text-xs text-palette-sunrise uppercase tracking-wider">${title}</h4>
                             <div class="text-right">
                                 <span class="text-xs font-bold text-app-text block">Plan: ${formatVal(dayTotal)}</span>
                                 <span class="text-[10px] text-palette-berry font-semibold">Real: ${formatVal(dayRealized)}</span>
                             </div>
                         </div>
+                        ${dayItems.map(i => buildBudgetItemCardHtml(i, formatVal)).join('')}
+                    </div>
                 `;
-
-                dayItems.forEach(i => {
-                    htmlBlock += `
-                        <div class="bg-palette-linen/60 p-3 rounded-2xl border border-gray-200/40 flex justify-between items-center text-xs">
-                            <div>
-                                <span class="font-bold text-app-text block">${i.name}</span>
-                                <span class="text-[10px] text-app-subtext">${i.category}</span>
-                            </div>
-                            <div class="text-right flex items-center gap-2">
-                                <div>
-                                    <span class="font-bold text-app-text block">${formatVal(i.planned)}</span>
-                                    <span class="text-[10px] text-palette-berry font-semibold cursor-pointer hover:underline" onclick="openEditBudgetItemModal(${i.id})">Realizado: ${formatVal(i.realized || 0)}</span>
-                                </div>
-                                <div class="flex flex-col gap-1 ml-1.5">
-                                    <button onclick="openEditBudgetItemModal(${i.id})" class="text-palette-sunrise p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                                    <button onclick="deleteTravelBudgetItem(${i.id})" class="text-palette-watermelon p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-
-                htmlBlock += `</div>`;
                 listContainer.innerHTML += htmlBlock;
+            };
+
+            // 1. Custos Gerais / Fixos (sem hospedagem)
+            renderDayBlock(0);
+
+            // 2. Hospedagens agrupadas por cidade
+            if (lodgingItems.length > 0) {
+                listContainer.innerHTML += buildLodgingSectionHtml(lodgingItems, formatVal);
+            }
+
+            // 3. Custos por dia (sem hospedagem)
+            for(let d = 1; d <= daysCount; d++) {
+                renderDayBlock(d);
             }
 
             renderCategoryChart();
@@ -2068,8 +2894,35 @@
                 ? 'bg-palette-sunrise/15 text-palette-sunrise'
                 : 'bg-palette-sky/50 text-app-text/75';
             const cityText = escapeWeatherHtml(w.city);
-            const tempStr = (v) => (typeof v === 'number' && !Number.isNaN(v)) ? `${Math.round(v)}°` : '--';
-            const rainStr = (typeof w.rainProb === 'number' && !Number.isNaN(w.rainProb)) ? `${Math.round(w.rainProb)}%` : '--';
+            const tempStr = (v) => (typeof v === 'number' && !Number.isNaN(v)) ? `${Math.round(v)}°C` : '--';
+            const hourly = Array.isArray(w.hourly) ? w.hourly : [];
+
+            const hourCardsHtml = hourly.map((slot, sIdx) => {
+                const slotVisual = getWeatherVisual(slot.weatherCode);
+                const rainy = isRainWeatherCode(slot.weatherCode);
+                const rainVal = (typeof slot.rainProb === 'number' && !Number.isNaN(slot.rainProb)) ? `${Math.round(slot.rainProb)}%` : '0%';
+                const cardStyle = rainy
+                    ? 'bg-palette-sky/20 border border-palette-sky/50 cursor-pointer hover:bg-palette-sky/35'
+                    : 'bg-palette-linen/75 border border-transparent';
+
+                return `
+                    <div ${rainy ? `onclick="toggleRainHourBox(${sIdx})"` : ''}
+                         class="weather-hour-card ${cardStyle} rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center text-center select-none transition">
+                        <span class="text-xs font-black text-app-text tabular-nums leading-none">${String(slot.hour).padStart(2, '0')}</span>
+                        <span class="mt-2 ${slotVisual.color} leading-none">
+                            <i class="fa-solid ${slotVisual.icon} text-sm"></i>
+                        </span>
+                        ${rainy ? `
+                            <div id="rain-expand-${sIdx}" class="rain-expand-wrap w-full">
+                                <div class="rain-expand-inner">
+                                    <span class="block text-[10px] font-bold text-[#5A8DEE] tabular-nums leading-tight">${rainVal}</span>
+                                </div>
+                            </div>
+                        ` : ''}
+                        <span class="mt-2 text-[11px] font-normal text-app-text tabular-nums whitespace-nowrap leading-none">${tempStr(slot.temp)}</span>
+                    </div>
+                `;
+            }).join('');
 
             container.innerHTML = `
                 <div class="bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm space-y-3">
@@ -2096,26 +2949,22 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-4 gap-2 text-center">
-                        <div class="bg-palette-linen/70 rounded-2xl py-2 px-1">
-                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Mín</span>
-                            <span class="block text-sm font-black text-app-text mt-0.5">${tempStr(w.min)}</span>
-                        </div>
-                        <div class="bg-palette-linen/70 rounded-2xl py-2 px-1">
-                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Méd</span>
-                            <span class="block text-sm font-black text-app-text mt-0.5">${tempStr(w.mean)}</span>
-                        </div>
-                        <div class="bg-palette-linen/70 rounded-2xl py-2 px-1">
-                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Máx</span>
-                            <span class="block text-sm font-black text-palette-sunrise mt-0.5">${tempStr(w.max)}</span>
-                        </div>
-                        <div class="bg-palette-sky/25 rounded-2xl py-2 px-1">
-                            <span class="block text-[9px] font-bold uppercase tracking-wider text-app-subtext">Chuva</span>
-                            <span class="block text-sm font-black text-[#5A8DEE] mt-0.5">${rainStr}</span>
-                        </div>
+                    <div class="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory">
+                        ${hourCardsHtml}
                     </div>
                 </div>
             `;
+        }
+
+        const WEATHER_TARGET_HOURS = [8, 10, 12, 15, 17, 19, 21];
+
+        function isRainWeatherCode(code) {
+            return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+        }
+
+        function toggleRainHourBox(slotIdx) {
+            const el = document.getElementById(`rain-expand-${slotIdx}`);
+            if (el) el.classList.toggle('open');
         }
 
         async function loadDayWeather(dayIdx, forceRefresh = false) {
@@ -2136,6 +2985,9 @@
             const cache = d.weatherCache;
             const sixHours = 6 * 60 * 60 * 1000;
             const cacheValid = cache
+                && cache.v === 2
+                && Array.isArray(cache.hourly)
+                && cache.hourly.length === WEATHER_TARGET_HOURS.length
                 && cache.date === d.date
                 && cache.city === d.city
                 && cache.mode === mode
@@ -2167,61 +3019,100 @@
                 let weatherData;
 
                 if (mode === 'forecast') {
-                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_probability_max&timezone=auto&start_date=${d.date}&end_date=${d.date}`;
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code&hourly=weather_code,temperature_2m,precipitation_probability&timezone=auto&start_date=${d.date}&end_date=${d.date}`;
                     const res = await fetch(url);
                     if (!res.ok) throw new Error('Erro na previsão.');
                     const json = await res.json();
-                    const daily = json.daily;
-                    if (!daily || !daily.time || daily.time.length === 0) throw new Error('Sem dados.');
-                    const min = daily.temperature_2m_min[0];
-                    const max = daily.temperature_2m_max[0];
-                    const mean = daily.temperature_2m_mean ? daily.temperature_2m_mean[0] : (min + max) / 2;
+                    const hData = json.hourly;
+                    if (!hData || !hData.time || hData.time.length === 0) throw new Error('Sem dados horários.');
+
+                    const hourly = WEATHER_TARGET_HOURS.map((hour) => {
+                        const targetIso = `${d.date}T${String(hour).padStart(2, '0')}:00`;
+                        const hIdx = hData.time.indexOf(targetIso);
+                        const safeIdx = hIdx >= 0 ? hIdx : Math.min(hour, hData.time.length - 1);
+                        return {
+                            hour,
+                            temp: hData.temperature_2m ? hData.temperature_2m[safeIdx] : null,
+                            weatherCode: hData.weather_code ? hData.weather_code[safeIdx] : 0,
+                            rainProb: hData.precipitation_probability ? (hData.precipitation_probability[safeIdx] || 0) : 0
+                        };
+                    });
+
+                    const headerCode = (json.daily && json.daily.weather_code && json.daily.weather_code[0] != null)
+                        ? json.daily.weather_code[0]
+                        : hourly.reduce((prev, cur) => (cur.weatherCode > prev ? cur.weatherCode : prev), 0);
+
                     weatherData = {
+                        v: 2,
                         mode: 'forecast',
                         date: d.date,
                         city: resolvedCity,
                         lat, lon,
-                        min, max, mean,
-                        rainProb: daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : 0,
-                        weatherCode: daily.weather_code ? daily.weather_code[0] : 0,
+                        weatherCode: headerCode,
+                        hourly,
                         yearsUsed: [],
                         fetchedAt: Date.now()
                     };
                 } else {
                     const histDates = getHistoricalDatesLast2Years(d.date);
                     const samples = await Promise.all(histDates.map(async (hd) => {
-                        const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${hd}&end_date=${hd}&daily=weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum&timezone=auto`;
+                        const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${hd}&end_date=${hd}&daily=weather_code&hourly=weather_code,temperature_2m,precipitation&timezone=auto`;
                         const res = await fetch(url);
                         if (!res.ok) return null;
                         const json = await res.json();
-                        const daily = json.daily;
-                        if (!daily || !daily.time || daily.time.length === 0) return null;
-                        const min = daily.temperature_2m_min[0];
-                        const max = daily.temperature_2m_max[0];
-                        const mean = daily.temperature_2m_mean ? daily.temperature_2m_mean[0] : (min + max) / 2;
-                        const precip = daily.precipitation_sum ? (daily.precipitation_sum[0] || 0) : 0;
-                        const code = daily.weather_code ? daily.weather_code[0] : 0;
-                        if (typeof min !== 'number' || typeof max !== 'number') return null;
-                        return { year: hd.slice(0, 4), min, max, mean, precip, code };
+                        const hData = json.hourly;
+                        if (!hData || !hData.time || hData.time.length === 0) return null;
+
+                        const slots = {};
+                        WEATHER_TARGET_HOURS.forEach((hour) => {
+                            const targetIso = `${hd}T${String(hour).padStart(2, '0')}:00`;
+                            const hIdx = hData.time.indexOf(targetIso);
+                            const safeIdx = hIdx >= 0 ? hIdx : Math.min(hour, hData.time.length - 1);
+                            const temp = hData.temperature_2m ? hData.temperature_2m[safeIdx] : null;
+                            const code = hData.weather_code ? hData.weather_code[safeIdx] : 0;
+                            const precip = hData.precipitation ? (hData.precipitation[safeIdx] || 0) : 0;
+                            if (typeof temp === 'number') {
+                                slots[hour] = { temp, code, precip };
+                            }
+                        });
+
+                        return {
+                            year: hd.slice(0, 4),
+                            dailyCode: (json.daily && json.daily.weather_code && json.daily.weather_code[0] != null) ? json.daily.weather_code[0] : 0,
+                            slots
+                        };
                     }));
 
                     const valid = samples.filter(Boolean);
                     if (valid.length === 0) throw new Error('Histórico indisponível.');
 
                     const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
-                    const rainyDays = valid.filter(s => s.precip >= 0.5).length;
-                    const dominantCode = valid.reduce((prev, cur) => (cur.code > prev ? cur.code : prev), valid[0].code);
+                    const hourly = WEATHER_TARGET_HOURS.map((hour) => {
+                        const hourSamples = valid.map(s => s.slots[hour]).filter(Boolean);
+                        if (hourSamples.length === 0) {
+                            return { hour, temp: null, weatherCode: 0, rainProb: 0 };
+                        }
+                        const avgTemp = avg(hourSamples.map(s => s.temp));
+                        const dominantCode = hourSamples.reduce((prev, cur) => (cur.code > prev ? cur.code : prev), hourSamples[0].code);
+                        const rainyCount = hourSamples.filter(s => s.precip >= 0.1 || isRainWeatherCode(s.code)).length;
+                        return {
+                            hour,
+                            temp: avgTemp,
+                            weatherCode: dominantCode,
+                            rainProb: (rainyCount / hourSamples.length) * 100
+                        };
+                    });
+
+                    const headerCode = valid.reduce((prev, cur) => (cur.dailyCode > prev ? cur.dailyCode : prev), valid[0].dailyCode);
 
                     weatherData = {
+                        v: 2,
                         mode: 'history',
                         date: d.date,
                         city: resolvedCity,
                         lat, lon,
-                        min: avg(valid.map(s => s.min)),
-                        max: avg(valid.map(s => s.max)),
-                        mean: avg(valid.map(s => s.mean)),
-                        rainProb: (rainyDays / valid.length) * 100,
-                        weatherCode: dominantCode,
+                        weatherCode: headerCode,
+                        hourly,
                         yearsUsed: valid.map(s => s.year),
                         fetchedAt: Date.now()
                     };
@@ -2241,7 +3132,7 @@
                 }
             } catch (err) {
                 if (currentDayIndex !== dayIdx) return;
-                if (cache && cache.date === d.date && cache.city === d.city) {
+                if (cache && cache.v === 2 && cache.date === d.date && cache.city === d.city) {
                     renderWeatherCard(dayIdx, 'ready', cache);
                 } else {
                     renderWeatherCard(dayIdx, 'error', { city: d.city });
@@ -2547,6 +3438,7 @@
             });
         }
 
+        renderCurrencyDropdownOptions();
         initCustomDropdowns();
         loadTravels();
     </script>
