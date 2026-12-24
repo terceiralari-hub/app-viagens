@@ -173,20 +173,24 @@
 
                 <!-- ================= ABA ITINERÁRIO ================= -->
                 <div id="tsec-itinerario" class="space-y-4">
-                    <div id="travel-days-container" class="space-y-3"></div>
+                    <div id="travel-days-container"></div>
 
                     <div class="bg-white border border-gray-200/60 p-5 rounded-3xl shadow-sm space-y-3">
                         <h4 class="font-bold text-xs text-app-text flex items-center gap-2">
                             <i class="fa-solid fa-calendar-plus text-palette-sunrise"></i> Adicionar Novo Dia
                         </h4>
-                        <div class="grid grid-cols-3 gap-2">
-                            <div class="ui-field-group col-span-1">
-                                <span class="ui-field-label">Data (Opcional)</span>
-                                <input type="date" id="travel-day-date" class="ui-input !py-2">
+                        <div class="grid grid-cols-5 gap-2.5 items-end">
+                            <div class="col-span-2">
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Data (opcional)</label>
+                                <button type="button" onclick="openThemedDatePicker('travel-day-date')" class="ui-input !py-2.5 !px-3 flex items-center justify-between gap-1.5 text-left cursor-pointer">
+                                    <span id="travel-day-date-display" class="truncate text-app-subtext font-medium text-xs">Selecionar</span>
+                                    <i class="fa-regular fa-calendar text-palette-sunrise text-xs flex-shrink-0"></i>
+                                </button>
+                                <input type="hidden" id="travel-day-date" value="">
                             </div>
-                            <div class="ui-field-group col-span-2">
-                                <span class="ui-field-label">Resumo do Dia</span>
-                                <input type="text" id="travel-day-summary" placeholder="Ex: Passeio no centro histórico..." class="ui-input !py-2">
+                            <div class="col-span-3">
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Resumo do dia</label>
+                                <input type="text" id="travel-day-summary" placeholder="Ex: Centro histórico..." class="ui-input !py-2.5 !text-xs">
                             </div>
                         </div>
                         <button onclick="addTravelDay()" class="w-full bg-palette-sunrise text-white p-3 rounded-2xl font-black text-xs cursor-pointer hover:opacity-90 transition shadow-sm">
@@ -355,19 +359,23 @@
                         <h4 class="font-bold text-xs text-app-text flex items-center gap-1.5">
                             <i class="fa-solid fa-location-dot text-palette-sunrise"></i> Nova Atividade
                         </h4>
-                        <div class="grid grid-cols-3 gap-2">
-                            <div class="ui-field-group col-span-1">
-                                <span class="ui-field-label">Horário</span>
-                                <input type="time" id="new-stop-time" value="09:00" class="ui-input !py-1.5">
+                        <div class="grid grid-cols-5 gap-2.5 items-end">
+                            <div class="col-span-2">
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Horário</label>
+                                <button type="button" onclick="openThemedTimePicker('new-stop-time')" class="ui-input !py-2.5 !px-3 flex items-center justify-between gap-1.5 text-left cursor-pointer">
+                                    <span id="new-stop-time-display" class="text-app-text font-semibold text-xs tabular-nums">09:00</span>
+                                    <i class="fa-regular fa-clock text-palette-sunrise text-xs flex-shrink-0"></i>
+                                </button>
+                                <input type="hidden" id="new-stop-time" value="09:00">
                             </div>
-                            <div class="ui-field-group col-span-2">
-                                <span class="ui-field-label">Atividade / Local</span>
-                                <input type="text" id="new-stop-title" placeholder="Ex: Visita ao Museu" class="ui-input !py-1.5">
+                            <div class="col-span-3">
+                                <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Atividade / Local</label>
+                                <input type="text" id="new-stop-title" placeholder="Ex: Visita ao Museu" class="ui-input !py-2.5 !text-xs">
                             </div>
                         </div>
-                        <div class="ui-field-group">
-                            <span class="ui-field-label">Descrição / Instruções</span>
-                            <textarea id="new-stop-desc" placeholder="Ex: Comprar ingresso na entrada..." class="ui-input h-16 resize-none py-2.5 leading-relaxed"></textarea>
+                        <div>
+                            <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Descrição / Instruções</label>
+                            <textarea id="new-stop-desc" placeholder="Ex: Comprar ingresso na entrada..." class="ui-input h-16 resize-none py-2.5 leading-relaxed !text-xs"></textarea>
                         </div>
                         <button onclick="addTimelineStop()" class="w-full bg-palette-sunrise text-white p-3 rounded-2xl font-black text-xs cursor-pointer hover:opacity-90 transition shadow-sm">
                             + Adicionar ao Dia
@@ -490,20 +498,24 @@
                 <h3 class="text-lg font-black text-app-text">Editar Atividade</h3>
                 <input type="hidden" id="modal-edit-stop-index">
 
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="ui-field-group col-span-1">
-                        <span class="ui-field-label">Horário</span>
-                        <input type="time" id="modal-edit-stop-time" class="ui-input !py-1.5">
+                <div class="grid grid-cols-5 gap-2.5 items-end">
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Horário</label>
+                        <button type="button" onclick="openThemedTimePicker('modal-edit-stop-time')" class="ui-input !py-2.5 !px-3 flex items-center justify-between gap-1.5 text-left cursor-pointer">
+                            <span id="modal-edit-stop-time-display" class="text-app-text font-semibold text-xs tabular-nums">09:00</span>
+                            <i class="fa-regular fa-clock text-palette-sunrise text-xs flex-shrink-0"></i>
+                        </button>
+                        <input type="hidden" id="modal-edit-stop-time" value="09:00">
                     </div>
-                    <div class="ui-field-group col-span-2">
-                        <span class="ui-field-label">Atividade / Local</span>
-                        <input type="text" id="modal-edit-stop-title" class="ui-input !py-1.5">
+                    <div class="col-span-3">
+                        <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Atividade / Local</label>
+                        <input type="text" id="modal-edit-stop-title" class="ui-input !py-2.5 !text-xs">
                     </div>
                 </div>
 
-                <div class="ui-field-group">
-                    <span class="ui-field-label">Descrição / Instruções</span>
-                    <textarea id="modal-edit-stop-desc" class="ui-input h-20 resize-none py-2.5 leading-relaxed"></textarea>
+                <div>
+                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Descrição / Instruções</label>
+                    <textarea id="modal-edit-stop-desc" class="ui-input h-20 resize-none py-2.5 leading-relaxed !text-xs"></textarea>
                 </div>
 
                 <button onclick="saveEditTimelineStopModal()" class="w-full bg-palette-sunrise text-white font-black py-3 rounded-2xl text-xs cursor-pointer shadow-sm hover:opacity-90 transition">
@@ -545,14 +557,18 @@
                 <h3 class="text-lg font-black text-app-text" id="edit-day-modal-title">Editar Resumo do Dia</h3>
                 <input type="hidden" id="modal-edit-day-index">
 
-                <div class="ui-field-group">
-                    <span class="ui-field-label">Data (Opcional)</span>
-                    <input type="date" id="modal-edit-day-date" class="ui-input">
+                <div>
+                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Data (opcional)</label>
+                    <button type="button" onclick="openThemedDatePicker('modal-edit-day-date')" class="ui-input !py-2.5 !px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <span id="modal-edit-day-date-display" class="text-app-subtext font-medium text-xs">Selecionar</span>
+                        <i class="fa-regular fa-calendar text-palette-sunrise text-xs flex-shrink-0"></i>
+                    </button>
+                    <input type="hidden" id="modal-edit-day-date" value="">
                 </div>
 
-                <div class="ui-field-group">
-                    <span class="ui-field-label">Resumo do Dia</span>
-                    <input type="text" id="modal-edit-day-summary" placeholder="Ex: Passeio no centro histórico..." onkeydown="if(event.key==='Enter') saveEditTravelDayModal()" class="ui-input">
+                <div>
+                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Resumo do dia</label>
+                    <input type="text" id="modal-edit-day-summary-input" placeholder="Ex: Passeio no centro histórico..." onkeydown="if(event.key==='Enter') saveEditTravelDayModal()" class="ui-input !text-xs">
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -602,14 +618,18 @@
                     <p class="text-[11px] text-app-subtext mt-0.5">Informe a cidade e a data para ver a previsão ou média dos últimos 2 anos.</p>
                 </div>
 
-                <div class="ui-field-group">
-                    <span class="ui-field-label">Data</span>
-                    <input type="date" id="modal-day-date-input" class="ui-input">
+                <div>
+                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Data</label>
+                    <button type="button" onclick="openThemedDatePicker('modal-day-date-input')" class="ui-input !py-2.5 !px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <span id="modal-day-date-input-display" class="text-app-subtext font-medium text-xs">Selecionar</span>
+                        <i class="fa-regular fa-calendar text-palette-sunrise text-xs flex-shrink-0"></i>
+                    </button>
+                    <input type="hidden" id="modal-day-date-input" value="">
                 </div>
 
-                <div class="ui-field-group">
-                    <span class="ui-field-label">Cidade</span>
-                    <input type="text" id="modal-day-city-input" placeholder="Ex: Lisboa, Tóquio, Salvador..." onkeydown="if(event.key==='Enter') saveDayCityModal()" class="ui-input">
+                <div>
+                    <label class="block text-[10px] font-bold text-app-subtext mb-1 pl-1">Cidade</label>
+                    <input type="text" id="modal-day-city-input" placeholder="Ex: Lisboa, Tóquio, Salvador..." onkeydown="if(event.key==='Enter') saveDayCityModal()" class="ui-input !text-xs">
                 </div>
 
                 <p id="modal-day-city-error" class="hidden text-[11px] font-semibold text-palette-watermelon px-1"></p>
@@ -626,6 +646,89 @@
                 <button id="modal-day-city-clear-btn" onclick="clearDayCityModal()" class="hidden w-full text-center text-[11px] font-bold text-app-subtext hover:text-palette-watermelon transition cursor-pointer pt-1">
                     Remover cidade deste dia
                 </button>
+            </div>
+        </div>
+
+        <!-- MODAL: SELETOR DE DATA PERSONALIZADO -->
+        <div id="modal-themed-date-picker" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4" onclick="closeThemedDatePicker()">
+            <div class="bg-white border border-gray-200/60 rounded-3xl max-w-xs w-full p-5 space-y-4 shadow-xl" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" id="themed-date-prev-btn" onclick="shiftDatePickerMonth(-1)" class="w-8 h-8 rounded-full bg-palette-linen text-app-text hover:bg-palette-sunrise hover:text-white flex items-center justify-center transition cursor-pointer flex-shrink-0">
+                        <i class="fa-solid fa-chevron-left text-[11px]"></i>
+                    </button>
+                    <button type="button" onclick="toggleDatePickerMonthYearMode()" class="px-3 py-1 rounded-full hover:bg-palette-linen transition cursor-pointer flex items-center gap-1.5">
+                        <span id="themed-date-month-label" class="text-sm font-black text-app-text capitalize"></span>
+                        <i id="themed-date-toggle-icon" class="fa-solid fa-chevron-down text-[10px] text-palette-sunrise"></i>
+                    </button>
+                    <button type="button" id="themed-date-next-btn" onclick="shiftDatePickerMonth(1)" class="w-8 h-8 rounded-full bg-palette-linen text-app-text hover:bg-palette-sunrise hover:text-white flex items-center justify-center transition cursor-pointer flex-shrink-0">
+                        <i class="fa-solid fa-chevron-right text-[11px]"></i>
+                    </button>
+                </div>
+
+                <!-- Visão padrão: grade de dias -->
+                <div id="themed-date-days-view" class="space-y-3">
+                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-app-subtext">
+                        <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+                    </div>
+                    <div id="themed-date-days-grid" class="grid grid-cols-7 gap-1 text-center"></div>
+                </div>
+
+                <!-- Visão rápida: seletor de ano e mês -->
+                <div id="themed-date-my-view" class="hidden space-y-3">
+                    <div class="flex items-center justify-center gap-2">
+                        <button type="button" onclick="shiftDatePickerYear(-1)" class="w-8 h-8 rounded-full bg-palette-linen text-app-text hover:bg-palette-sunrise hover:text-white flex items-center justify-center transition cursor-pointer">
+                            <i class="fa-solid fa-chevron-left text-[11px]"></i>
+                        </button>
+                        <input type="number" id="themed-date-year-input" min="1950" max="2100" onchange="applyDatePickerYearInput()" onkeydown="if(event.key==='Enter'){ applyDatePickerYearInput(); }" class="w-24 text-center bg-palette-linen text-app-text text-sm font-black py-1.5 px-2 rounded-xl border border-[#E5E0D8] outline-none focus:border-palette-sunrise tabular-nums">
+                        <button type="button" onclick="shiftDatePickerYear(1)" class="w-8 h-8 rounded-full bg-palette-linen text-app-text hover:bg-palette-sunrise hover:text-white flex items-center justify-center transition cursor-pointer">
+                            <i class="fa-solid fa-chevron-right text-[11px]"></i>
+                        </button>
+                    </div>
+                    <div id="themed-date-months-grid" class="grid grid-cols-3 gap-2"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
+                    <button type="button" onclick="clearThemedDatePicker()" class="w-full bg-palette-linen text-app-subtext hover:text-app-text font-bold py-2.5 rounded-2xl text-xs cursor-pointer transition">
+                        Limpar
+                    </button>
+                    <button type="button" onclick="pickTodayThemedDate()" class="w-full bg-palette-sunrise/15 text-palette-sunrise hover:bg-palette-sunrise hover:text-white font-black py-2.5 rounded-2xl text-xs cursor-pointer transition">
+                        Hoje
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: SELETOR DE HORÁRIO PERSONALIZADO -->
+        <div id="modal-themed-time-picker" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4" onclick="closeThemedTimePicker()">
+            <div class="bg-white border border-gray-200/60 rounded-3xl max-w-[17rem] w-full p-5 space-y-4 shadow-xl" onclick="event.stopPropagation()">
+                <div class="text-center">
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-app-subtext block">Selecionar horário</span>
+                    <div class="mt-1 inline-flex items-center gap-1.5 bg-palette-linen px-4 py-2 rounded-2xl">
+                        <span id="themed-time-preview-hour" class="text-2xl font-black text-palette-sunrise tabular-nums">09</span>
+                        <span class="text-xl font-black text-app-subtext">:</span>
+                        <span id="themed-time-preview-min" class="text-2xl font-black text-app-text tabular-nums">00</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <span class="block text-[9px] font-extrabold uppercase tracking-wider text-app-subtext text-center mb-1.5">Hora</span>
+                        <div id="themed-time-hours-list" class="h-44 overflow-y-auto no-scrollbar bg-palette-linen/60 rounded-2xl p-1.5 space-y-1"></div>
+                    </div>
+                    <div>
+                        <span class="block text-[9px] font-extrabold uppercase tracking-wider text-app-subtext text-center mb-1.5">Minuto</span>
+                        <div id="themed-time-mins-list" class="h-44 overflow-y-auto no-scrollbar bg-palette-linen/60 rounded-2xl p-1.5 space-y-1"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="closeThemedTimePicker()" class="w-full bg-palette-linen text-app-text font-bold py-2.5 rounded-2xl text-xs cursor-pointer hover:bg-gray-200 transition">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="confirmThemedTimePicker()" class="w-full bg-palette-sunrise text-white font-black py-2.5 rounded-2xl text-xs cursor-pointer shadow-sm hover:opacity-90 transition">
+                        Confirmar
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -783,7 +886,11 @@
                 return;
             }
             if (e.key === 'Escape') {
-                if (!document.getElementById('modal-confirm-delete').classList.contains('hidden')) {
+                if (!document.getElementById('modal-themed-date-picker').classList.contains('hidden')) {
+                    closeThemedDatePicker();
+                } else if (!document.getElementById('modal-themed-time-picker').classList.contains('hidden')) {
+                    closeThemedTimePicker();
+                } else if (!document.getElementById('modal-confirm-delete').classList.contains('hidden')) {
                     closeConfirmDeleteModal();
                 } else if (!document.getElementById('modal-edit-day-summary').classList.contains('hidden')) {
                     closeEditTravelDayModal();
@@ -1195,7 +1302,7 @@
 
             await db.travels.update(currentTravelId, { days: days });
             summaryInput.value = '';
-            dateInput.value = '';
+            setThemedDateValue('travel-day-date', '');
             renderTravelDays();
             updateBudgetDayOptions(days.length);
         }
@@ -1207,8 +1314,8 @@
 
             document.getElementById('edit-day-modal-title').innerText = `Editar - Dia ${day.dayNum}`;
             document.getElementById('modal-edit-day-index').value = dayIdx;
-            document.getElementById('modal-edit-day-date').value = day.date || '';
-            const summaryInput = document.getElementById('modal-edit-day-summary');
+            setThemedDateValue('modal-edit-day-date', day.date || '');
+            const summaryInput = document.getElementById('modal-edit-day-summary-input');
             summaryInput.value = day.summary || '';
             document.getElementById('modal-edit-day-summary').classList.remove('hidden');
 
@@ -1225,7 +1332,7 @@
 
         async function saveEditTravelDayModal() {
             const dayIdx = parseInt(document.getElementById('modal-edit-day-index').value, 10);
-            const newSummary = document.getElementById('modal-edit-day-summary').value.trim();
+            const newSummary = document.getElementById('modal-edit-day-summary-input').value.trim();
             const newDate = document.getElementById('modal-edit-day-date').value;
             if(!newSummary) return;
 
@@ -1366,6 +1473,314 @@
             });
         }
 
+        /* SELETORES PERSONALIZADOS DE DATA E HORÁRIO */
+        const MONTH_NAMES_PT = [
+            'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+            'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+        ];
+        let activeDateTargetId = null;
+        let datePickerViewYear = new Date().getFullYear();
+        let datePickerViewMonth = new Date().getMonth();
+
+        function setThemedDateValue(inputId, isoDate) {
+            const input = document.getElementById(inputId);
+            const display = document.getElementById(`${inputId}-display`);
+            if (input) input.value = isoDate || '';
+            if (display) {
+                if (isoDate) {
+                    const [y, m, d] = isoDate.split('-');
+                    display.innerText = `${d}/${m}/${y.slice(-2)}`;
+                    display.classList.remove('text-app-subtext', 'font-medium');
+                    display.classList.add('text-app-text', 'font-semibold', 'tabular-nums');
+                } else {
+                    display.innerText = 'Selecionar';
+                    display.classList.add('text-app-subtext', 'font-medium');
+                    display.classList.remove('text-app-text', 'font-semibold', 'tabular-nums');
+                }
+            }
+        }
+
+        const MONTH_SHORT_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        let datePickerMonthYearOpen = false;
+
+        function setDatePickerMode(showMonthYear) {
+            datePickerMonthYearOpen = showMonthYear;
+            document.getElementById('themed-date-days-view').classList.toggle('hidden', showMonthYear);
+            document.getElementById('themed-date-my-view').classList.toggle('hidden', !showMonthYear);
+            document.getElementById('themed-date-prev-btn').classList.toggle('invisible', showMonthYear);
+            document.getElementById('themed-date-next-btn').classList.toggle('invisible', showMonthYear);
+            const icon = document.getElementById('themed-date-toggle-icon');
+            icon.classList.toggle('fa-chevron-up', showMonthYear);
+            icon.classList.toggle('fa-chevron-down', !showMonthYear);
+            if (showMonthYear) {
+                renderThemedDateMonthsGrid();
+            } else {
+                renderThemedDatePickerGrid();
+            }
+        }
+
+        function toggleDatePickerMonthYearMode() {
+            setDatePickerMode(!datePickerMonthYearOpen);
+        }
+
+        function shiftDatePickerYear(delta) {
+            datePickerViewYear = Math.max(1950, Math.min(2100, datePickerViewYear + delta));
+            renderThemedDateMonthsGrid();
+        }
+
+        function applyDatePickerYearInput() {
+            const val = parseInt(document.getElementById('themed-date-year-input').value, 10);
+            if (!Number.isNaN(val) && val >= 1950 && val <= 2100) {
+                datePickerViewYear = val;
+                renderThemedDateMonthsGrid();
+            } else {
+                document.getElementById('themed-date-year-input').value = datePickerViewYear;
+            }
+        }
+
+        function selectDatePickerMonth(monthIdx) {
+            datePickerViewMonth = monthIdx;
+            setDatePickerMode(false);
+        }
+
+        function renderThemedDateMonthsGrid() {
+            document.getElementById('themed-date-month-label').innerText =
+                `${MONTH_NAMES_PT[datePickerViewMonth]} ${datePickerViewYear}`;
+            document.getElementById('themed-date-year-input').value = datePickerViewYear;
+
+            const grid = document.getElementById('themed-date-months-grid');
+            grid.innerHTML = '';
+            MONTH_SHORT_PT.forEach((label, idx) => {
+                const isActive = idx === datePickerViewMonth;
+                const cls = isActive
+                    ? 'bg-palette-sunrise text-white font-black shadow-sm'
+                    : 'bg-palette-linen/70 text-app-text font-semibold hover:bg-palette-linen';
+                grid.innerHTML += `<button type="button" onclick="selectDatePickerMonth(${idx})" class="py-2.5 rounded-2xl text-xs transition cursor-pointer ${cls}">${label}</button>`;
+            });
+        }
+
+        function openThemedDatePicker(inputId) {
+            activeDateTargetId = inputId;
+            const currentVal = document.getElementById(inputId)?.value || '';
+            if (currentVal) {
+                const [y, m] = currentVal.split('-').map(Number);
+                datePickerViewYear = y;
+                datePickerViewMonth = m - 1;
+            } else {
+                const now = new Date();
+                datePickerViewYear = now.getFullYear();
+                datePickerViewMonth = now.getMonth();
+            }
+            setDatePickerMode(false);
+            document.getElementById('modal-themed-date-picker').classList.remove('hidden');
+        }
+
+        function closeThemedDatePicker() {
+            document.getElementById('modal-themed-date-picker').classList.add('hidden');
+            activeDateTargetId = null;
+        }
+
+        function shiftDatePickerMonth(delta) {
+            datePickerViewMonth += delta;
+            if (datePickerViewMonth < 0) {
+                datePickerViewMonth = 11;
+                datePickerViewYear--;
+            } else if (datePickerViewMonth > 11) {
+                datePickerViewMonth = 0;
+                datePickerViewYear++;
+            }
+            renderThemedDatePickerGrid();
+        }
+
+        function renderThemedDatePickerGrid() {
+            document.getElementById('themed-date-month-label').innerText =
+                `${MONTH_NAMES_PT[datePickerViewMonth]} ${datePickerViewYear}`;
+
+            const grid = document.getElementById('themed-date-days-grid');
+            grid.innerHTML = '';
+
+            const firstDayOfWeek = new Date(datePickerViewYear, datePickerViewMonth, 1).getDay();
+            const daysInMonth = new Date(datePickerViewYear, datePickerViewMonth + 1, 0).getDate();
+            const selectedVal = activeDateTargetId ? (document.getElementById(activeDateTargetId)?.value || '') : '';
+            const now = new Date();
+            const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                grid.innerHTML += `<span></span>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${datePickerViewYear}-${String(datePickerViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const isSelected = iso === selectedVal;
+                const isToday = iso === todayIso;
+                let cls = 'h-9 w-full rounded-xl text-xs font-semibold transition cursor-pointer ';
+                if (isSelected) {
+                    cls += 'bg-palette-sunrise text-white font-black shadow-sm';
+                } else if (isToday) {
+                    cls += 'bg-palette-sky/50 text-app-text font-bold hover:bg-palette-sky';
+                } else {
+                    cls += 'text-app-text hover:bg-palette-linen';
+                }
+                grid.innerHTML += `<button type="button" onclick="selectThemedDate('${iso}')" class="${cls}">${d}</button>`;
+            }
+        }
+
+        function selectThemedDate(iso) {
+            if (activeDateTargetId) setThemedDateValue(activeDateTargetId, iso);
+            closeThemedDatePicker();
+        }
+
+        function clearThemedDatePicker() {
+            if (activeDateTargetId) setThemedDateValue(activeDateTargetId, '');
+            closeThemedDatePicker();
+        }
+
+        function pickTodayThemedDate() {
+            const now = new Date();
+            const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            selectThemedDate(iso);
+        }
+
+        let activeTimeTargetId = null;
+        let selectedTimeHour = '09';
+        let selectedTimeMin = '00';
+
+        function setThemedTimeValue(inputId, timeStr) {
+            const safe = (timeStr && /^\d{2}:\d{2}$/.test(timeStr)) ? timeStr : '09:00';
+            const input = document.getElementById(inputId);
+            const display = document.getElementById(`${inputId}-display`);
+            if (input) input.value = safe;
+            if (display) display.innerText = safe;
+        }
+
+        function openThemedTimePicker(inputId) {
+            activeTimeTargetId = inputId;
+            const currentVal = document.getElementById(inputId)?.value || '09:00';
+            const [h, m] = currentVal.split(':');
+            selectedTimeHour = (h || '09').padStart(2, '0');
+            selectedTimeMin = (m || '00').padStart(2, '0');
+            renderThemedTimePicker();
+            document.getElementById('modal-themed-time-picker').classList.remove('hidden');
+
+            setTimeout(() => {
+                const hEl = document.getElementById(`tp-h-${selectedTimeHour}`);
+                const mEl = document.getElementById(`tp-m-${selectedTimeMin}`);
+                if (hEl) hEl.scrollIntoView({ block: 'center' });
+                if (mEl) mEl.scrollIntoView({ block: 'center' });
+            }, 10);
+        }
+
+        function closeThemedTimePicker() {
+            document.getElementById('modal-themed-time-picker').classList.add('hidden');
+            activeTimeTargetId = null;
+        }
+
+        function renderThemedTimePicker() {
+            document.getElementById('themed-time-preview-hour').innerText = selectedTimeHour;
+            document.getElementById('themed-time-preview-min').innerText = selectedTimeMin;
+
+            const hList = document.getElementById('themed-time-hours-list');
+            const mList = document.getElementById('themed-time-mins-list');
+            hList.innerHTML = '';
+            mList.innerHTML = '';
+
+            for (let i = 0; i < 24; i++) {
+                const val = String(i).padStart(2, '0');
+                const active = val === selectedTimeHour;
+                hList.innerHTML += `<button type="button" id="tp-h-${val}" onclick="pickTimeHour('${val}')" class="w-full py-2 rounded-xl text-xs tabular-nums transition cursor-pointer ${active ? 'bg-palette-sunrise text-white font-black shadow-sm' : 'text-app-text font-semibold hover:bg-white'}">${val}</button>`;
+            }
+            for (let i = 0; i < 60; i++) {
+                const val = String(i).padStart(2, '0');
+                const active = val === selectedTimeMin;
+                mList.innerHTML += `<button type="button" id="tp-m-${val}" onclick="pickTimeMin('${val}')" class="w-full py-2 rounded-xl text-xs tabular-nums transition cursor-pointer ${active ? 'bg-palette-sunrise text-white font-black shadow-sm' : 'text-app-text font-semibold hover:bg-white'}">${val}</button>`;
+            }
+        }
+
+        function pickTimeHour(val) {
+            selectedTimeHour = val;
+            renderThemedTimePicker();
+        }
+
+        function pickTimeMin(val) {
+            selectedTimeMin = val;
+            renderThemedTimePicker();
+        }
+
+        function confirmThemedTimePicker() {
+            if (activeTimeTargetId) setThemedTimeValue(activeTimeTargetId, `${selectedTimeHour}:${selectedTimeMin}`);
+            closeThemedTimePicker();
+        }
+
+        /* OVERVIEW UNIFICADO DE DIAS + LONG PRESS (3s) */
+        let revealedDayActionsIdx = null;
+        let dayLongPressTimer = null;
+        let dayLongPressStartX = 0;
+        let dayLongPressStartY = 0;
+        let dayLongPressTriggered = false;
+
+        function startDayLongPress(e, idx) {
+            if (e.target.closest('button')) return;
+            cancelDayLongPress();
+            dayLongPressTriggered = false;
+            dayLongPressStartX = e.clientX || 0;
+            dayLongPressStartY = e.clientY || 0;
+
+            const rowEl = e.currentTarget;
+            if (rowEl) rowEl.classList.add('bg-palette-linen/70');
+
+            dayLongPressTimer = setTimeout(() => {
+                dayLongPressTriggered = true;
+                revealedDayActionsIdx = idx;
+                if (navigator.vibrate) navigator.vibrate(25);
+                renderTravelDays();
+            }, 3000);
+        }
+
+        function moveDayLongPress(e) {
+            if (!dayLongPressTimer) return;
+            const dx = Math.abs((e.clientX || 0) - dayLongPressStartX);
+            const dy = Math.abs((e.clientY || 0) - dayLongPressStartY);
+            if (dx > 10 || dy > 10) {
+                cancelDayLongPress();
+            }
+        }
+
+        function cancelDayLongPress() {
+            if (dayLongPressTimer) {
+                clearTimeout(dayLongPressTimer);
+                dayLongPressTimer = null;
+            }
+            document.querySelectorAll('.itinerary-day-row').forEach(el => {
+                el.classList.remove('bg-palette-linen/70');
+            });
+        }
+
+        function handleDayRowClick(idx) {
+            if (dayLongPressTriggered) {
+                dayLongPressTriggered = false;
+                return;
+            }
+            if (revealedDayActionsIdx !== null) {
+                revealedDayActionsIdx = null;
+                renderTravelDays();
+                return;
+            }
+            openDayDetail(idx);
+        }
+
+        function closeRevealedDayActions(e) {
+            if (e) e.stopPropagation();
+            revealedDayActionsIdx = null;
+            renderTravelDays();
+        }
+
+        document.addEventListener('click', (e) => {
+            if (revealedDayActionsIdx !== null && !e.target.closest('#travel-days-container')) {
+                revealedDayActionsIdx = null;
+                renderTravelDays();
+            }
+        });
+
         async function renderTravelDays() {
             const t = await db.travels.get(currentTravelId);
             const container = document.getElementById('travel-days-container');
@@ -1373,38 +1788,73 @@
 
             const days = t.days || [];
             if(days.length === 0) {
+                revealedDayActionsIdx = null;
                 container.innerHTML = '<p class="text-center text-app-subtext py-6 text-xs">Nenhum dia adicionado ao roteiro.</p>';
                 return;
             }
 
+            if (revealedDayActionsIdx !== null && revealedDayActionsIdx >= days.length) {
+                revealedDayActionsIdx = null;
+            }
+
+            let rowsHtml = '';
             days.forEach((d, idx) => {
                 const stopsCount = (d.stops || []).length;
-                let dateDisplay = '';
+                const dayNumberPadded = String(d.dayNum).padStart(2, '0');
+                let dateFormatted = '';
                 if (d.date) {
                     const [year, month, day] = d.date.split('-');
-                    dateDisplay = ` - ${day}/${month}/${year.slice(-2)}`;
+                    dateFormatted = `${day}/${month}/${year.slice(-2)}`;
                 }
 
-                container.innerHTML += `
-                    <div class="relative bg-white border border-gray-200/60 rounded-3xl p-4 shadow-sm cursor-pointer hover:border-palette-sunrise transition"
-                         onclick="openDayDetail(${idx})">
-                        <div class="flex justify-between items-start gap-2">
-                            <div class="flex-1 min-w-0">
-                                <h3 class="text-xs font-black text-palette-sunrise uppercase tracking-wider">Dia ${d.dayNum}${dateDisplay}</h3>
-                                <p class="text-sm font-bold text-app-text truncate leading-snug mt-0.5">${d.summary}</p>
-                            </div>
-                            <div class="flex items-center gap-1 flex-shrink-0">
-                                <button onclick="event.stopPropagation(); editTravelDay(${idx})" class="text-app-subtext hover:text-app-text p-1.5 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                                <button onclick="event.stopPropagation(); deleteTravelDay(${idx})" class="text-palette-watermelon p-1.5 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
-                            </div>
+                const showActions = revealedDayActionsIdx === idx;
+                const rightControls = showActions
+                    ? `
+                        <div class="flex items-center gap-1 flex-shrink-0" onclick="event.stopPropagation()">
+                            <button onclick="editTravelDay(${idx}); revealedDayActionsIdx = null;" class="w-8 h-8 rounded-full bg-palette-linen text-app-text hover:text-palette-sunrise flex items-center justify-center text-xs cursor-pointer transition" title="Editar dia">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deleteTravelDay(${idx}); revealedDayActionsIdx = null;" class="w-8 h-8 rounded-full bg-palette-watermelon/10 text-palette-watermelon hover:bg-palette-watermelon hover:text-white flex items-center justify-center text-xs cursor-pointer transition" title="Excluir dia">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                            <button onclick="closeRevealedDayActions(event)" class="w-7 h-7 rounded-full text-app-subtext hover:text-app-text flex items-center justify-center text-xs cursor-pointer transition" title="Fechar">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    `
+                    : `<i class="fa-solid fa-chevron-right text-xs text-gray-300 flex-shrink-0"></i>`;
+
+                rowsHtml += `
+                    <div class="itinerary-day-row flex items-center gap-3.5 px-4 py-3.5 cursor-pointer select-none transition-colors hover:bg-palette-linen/40 ${showActions ? 'bg-palette-linen/50' : ''}"
+                         onpointerdown="startDayLongPress(event, ${idx})"
+                         onpointermove="moveDayLongPress(event)"
+                         onpointerup="cancelDayLongPress()"
+                         onpointerleave="cancelDayLongPress()"
+                         onpointercancel="cancelDayLongPress()"
+                         oncontextmenu="event.preventDefault()"
+                         onclick="handleDayRowClick(${idx})">
+                        <div class="w-10 text-center flex-shrink-0">
+                            <span class="text-2xl font-black text-palette-sunrise leading-none tabular-nums">${dayNumberPadded}</span>
                         </div>
 
-                        <p class="text-[10px] text-app-subtext mt-2 flex items-center gap-1">
-                            <i class="fa-solid fa-location-dot text-[9px]"></i> ${stopsCount} atividade(s)
-                        </p>
+                        <div class="flex-1 min-w-0">
+                            ${dateFormatted ? `<p class="text-xs font-bold text-app-text leading-tight">${dateFormatted}</p>` : ''}
+                            <p class="text-[11px] font-normal text-app-subtext truncate leading-snug ${dateFormatted ? 'mt-0.5' : ''}">${d.summary}</p>
+                            <p class="text-[10px] text-app-subtext mt-1 flex items-center gap-1">
+                                <i class="fa-solid fa-location-dot text-[9px]"></i> ${stopsCount} atividade(s)
+                            </p>
+                        </div>
+
+                        ${rightControls}
                     </div>
                 `;
             });
+
+            container.innerHTML = `
+                <div class="bg-white border border-gray-200/60 rounded-3xl shadow-sm overflow-hidden divide-y divide-gray-100">
+                    ${rowsHtml}
+                </div>
+            `;
         }
 
         // ================= DETALHE DO DIA =================
@@ -1827,7 +2277,7 @@
             const errEl = document.getElementById('modal-day-city-error');
             const clearBtn = document.getElementById('modal-day-city-clear-btn');
 
-            dateInput.value = d.date || '';
+            setThemedDateValue('modal-day-date-input', d.date || '');
             input.value = d.city || '';
             errEl.classList.add('hidden');
             errEl.innerText = '';
@@ -2051,7 +2501,7 @@
             if(!stop) return;
 
             document.getElementById('modal-edit-stop-index').value = stopIdx;
-            document.getElementById('modal-edit-stop-time').value = stop.time || '09:00';
+            setThemedTimeValue('modal-edit-stop-time', stop.time || '09:00');
             document.getElementById('modal-edit-stop-title').value = stop.title || '';
             document.getElementById('modal-edit-stop-desc').value = stop.desc || '';
 
