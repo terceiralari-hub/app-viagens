@@ -170,18 +170,12 @@
             <!-- TELA 2: DETALHES DA VIAGEM SELECIONADA -->
             <section id="travel-details-view" class="hidden space-y-4">
                 <!-- Cabeçalho Superior -->
-                <div class="bg-palette-berry rounded-3xl p-5 text-white shadow-sm space-y-3 relative">
-                    <div class="flex items-center justify-between">
-                        <button onclick="closeTravelDetails()" class="w-10 h-10 rounded-full bg-white text-app-text flex items-center justify-center shadow hover:bg-palette-linen transition cursor-pointer">
-                            <i class="fa-solid fa-arrow-left text-sm"></i>
-                        </button>
-                        <button onclick="openEditTravelHeaderModal()" class="text-xs font-bold text-white/80 hover:text-white px-3 py-1.5 rounded-full border border-white/20 cursor-pointer">
-                            <i class="fa-solid fa-pen text-[10px]"></i> Editar
-                        </button>
-                    </div>
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-white/70 tracking-wider">Destino Selecionado</span>
-                        <h2 id="travel-country-title" class="text-2xl font-black leading-tight"></h2>
+                <div class="bg-palette-berry rounded-3xl p-5 text-white shadow-sm flex items-center justify-between gap-3">
+                    <button onclick="closeTravelDetails()" class="w-10 h-10 rounded-full bg-white text-app-text flex items-center justify-center shadow hover:bg-palette-linen transition cursor-pointer flex-shrink-0">
+                        <i class="fa-solid fa-arrow-left text-sm"></i>
+                    </button>
+                    <div class="text-right min-w-0">
+                        <h2 id="travel-country-title" class="text-2xl font-black leading-tight text-white truncate"></h2>
                     </div>
                 </div>
 
